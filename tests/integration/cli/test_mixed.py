@@ -494,6 +494,30 @@ class MixedTest(unittest.TestCase):
         config.write_text(json.dumps(settings))
         self.reports("cppcheck", "src/kernel.c", status=2)
 
+    @unittest.skipUnless(shutil.which("clang"), "clang not found")
+    def test_archive_confirms_producer_variables_independently_of_the_caller(self):
+        path = self.root / "scripts/analyzers/project.json"
+        project = json.loads(path.read_bytes())
+        project["build_variables"] += ["FLAVOR", "EMPTY", "ABSENT"]
+        path.write_text(json.dumps(project))
+        with patch.dict(os.environ, CC="cc", FLAVOR="fast=1", EMPTY=""):
+            os.environ.pop("ABSENT", None)
+            export = self.export("all")
+        with patch.dict(os.environ, FLAVOR="slow"):
+            self.reports("csa", *self.external)
+        archive = self.work / "run.tar.zst"
+        self.cli("report", "pack", "--run", self.index.parent, "--output", archive)
+        shutil.rmtree(self.index.parent)
+        self.database.unlink()
+        self.manifest.unlink()
+        verify = ["report", "verify", "--run", archive, "--format", "json"]
+        result = json.loads(self.cli(*verify, "--expect-build", "CC=cc", "--expect-build", "FLAVOR=fast=1",
+                                     "--expect-build", "EMPTY="))
+        self.assertEqual(result["compilation"], {key: export[key] for key in ("scope", "producer", "binding_sha256")})
+        for item in ("FLAVOR=slow", "ABSENT=", "MISSING=", "FLAVOR", "=value"):
+            error = json.loads(self.cli(*verify, "--expect-build", item, status=2))
+            self.assertEqual(error["state"], "expectation_failed")
+
     @requires_cppcheck("cc")
     def test_only_complete_profiles_accept_a_matching_export(self):
         for target in ("all", "us"):

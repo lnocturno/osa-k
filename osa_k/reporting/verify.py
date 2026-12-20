@@ -29,6 +29,15 @@ def verify_directory(args, directory):
         raise Rejection("expectation_failed", str(error)) from error
 
 
+def check_build_variables(expectations, export):
+    for expectation in expectations:
+        name, separator, value = expectation.partition("=")
+        if not separator or not name.isascii() or not name.isidentifier():
+            raise ValueError(f"Expected a build variable NAME=VALUE, got {expectation!r}")
+        if not export or export["producer"]["variables"].get(name) != value:
+            raise ValueError(f"Compilation export does not confirm {name}={value!r}")
+
+
 def check_database(args, index, records, export):
     if args.expect_database is not None:
         # All consumers have already been checked to share one export.
@@ -39,6 +48,7 @@ def check_database(args, index, records, export):
         expected = read_manifest(args.compile_manifest, index["project"])
         if not export or export["binding_sha256"] != expected["binding_sha256"]:
             raise ValueError("Report does not match the compilation export")
+    check_build_variables(args.expect_build, export)
     if export:
         producer = export["producer"]
         for name, commit in (("project", args.commit), ("kit", args.kit_commit)):
@@ -56,7 +66,9 @@ def check_expectations(args, index, records, export):
     check_database(args, index, records, export)
     for data in records.values():
         verify_record(args, data)
-    return {"index": index, "runs": {name: data[0] for name, data in records.items()}}
+    compilation = {key: export[key] for key in ("scope", "binding_sha256", "producer")} if export else None
+    return {"index": index, "runs": {name: data[0] for name, data in records.items()},
+            "compilation": compilation}
 
 
 def check_identity(args, run, selection):

@@ -250,8 +250,16 @@ It verifies the evidence hashes, resolved selection, analyzer coverage units,
 terminal outcome, diagnostic counts and suppression references. Worker
 selection is required. Exit 0 means clean or skipped, 1 means verified active
 findings and 2 means invalid evidence, incomplete analysis or an unmet
-expectation. `--format json` returns `{"index": ..., "runs": {"TOOL": ...}}` on 0 or 1.
-The index and values of `runs` follow the schemas above. A completed
+expectation. On 0 or 1, `--format json` returns a [verified invocation](../schemas/report-verification.schema.json)
+with `index`, `runs` keyed by analyzer and `compilation`. The latter is
+`null` without a verified export. Otherwise it contains the export's
+`scope`, `binding_sha256` and `producer`, including the producer's recorded
+`variables` and `metadata`. The analyzer's `configuration` describes its own
+invocation, which may have a different environment from the build.
+Use `--expect-build CC=gcc --expect-build MODE=debug` to check the build
+offline. Only declared `build_variables` can satisfy these expectations.
+An unset variable is distinct from an empty string. A matching export
+does not establish the freshness of inputs outside the recorded context. A completed
 verification returning 2 emits a [rejection](../schemas/report-verification-error.schema.json).
 
 Its `state` distinguishes `invalid`, `incomplete`, `interrupted` and
@@ -268,6 +276,7 @@ full Clang scan against the exact compilation manifest used for the job.
 | --- | --- |
 | `--analyzer` | Exact original request. Use `all` for `run all` even with a single configured analyzer. |
 | `--expect-status` | Recorded aggregate status equals the observed process exit. |
+| `--expect-build NAME=VALUE` | Exact variable in the verified compilation producer. Repeat to require all values. |
 | `--expect-database` | Every compiler consumer used this exact absolute supplied path. No access to that path is required. |
 | `--mode`, `--base` | Exact selection mode and resolved comparison commit ID. A skipped Checkpatch diff requires an empty source selection. |
 | `--require-coverage` | Completed work in a positive number of native units. |

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OSA-K verified invocation v1",
+  "type": "object", "additionalProperties": false,
+  "required": ["index", "runs", "compilation"],
+  "properties": {
+    "index": {"$ref": "result.schema.json"},
+    "runs": {"type": "object", "minProperties": 1, "additionalProperties": {"$ref": "run.schema.json"}},
+    "compilation": {
+      "type": ["object", "null"], "additionalProperties": false,
+      "required": ["scope", "binding_sha256", "producer"],
+      "properties": {
+        "scope": {"$ref": "compile-commands.schema.json#/properties/scope"},
+        "binding_sha256": {"$ref": "compile-commands.schema.json#/properties/binding_sha256"},
+        "producer": {"$ref": "compile-commands.schema.json#/properties/producer"}
+      }
+    }
+  }
+}

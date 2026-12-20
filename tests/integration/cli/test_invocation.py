@@ -179,6 +179,8 @@ class InvocationTest(ManagedProject):
         record = self.verify(moved, "--analyzer", "checkpatch", "--expect-status", "0", "--require-full")
         self.assertNotEqual(record["index"]["invocation_id"], self.verify(self.second)["index"]["invocation_id"])
         self.assertEqual(record["runs"]["checkpatch"]["status"], 0)
+        self.assertIsNone(record["compilation"])
+        self.verify(moved, "--expect-build", "CC=cc", status=2)
         for option, value in (("--expect-status", "1"), ("--kit-commit", "0" * 40), ("--commit", "0" * 40),
                               ("--analyzer", "all"), ("--project", "another"), ("--expect-database", "a")):
             self.verify(moved, option, value, status=2)

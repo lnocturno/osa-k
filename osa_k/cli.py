@@ -90,6 +90,8 @@ def report_command(argv):
     findings.add_argument("--grouped", action="store_true", help="group repeated Cppcheck locations")
     verify_parser.add_argument("--analyzer", choices=(*ANALYZERS, "all"), help="expected run command")
     verify_parser.add_argument("--expect-status", type=int, help="observed run process exit code")
+    verify_parser.add_argument("--expect-build", action="append", default=[], metavar="NAME=VALUE",
+                               help="require an exact compilation producer variable (repeatable)")
     verify_parser.add_argument("--expect-database", help="expected original supplied database path")
     verify_parser.add_argument("--project", help="expected project name")
     verify_parser.add_argument("--mode", help="expected selection mode")
