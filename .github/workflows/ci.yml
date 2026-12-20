@@ -1,0 +1,86 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - name: Check whitespace
+        shell: bash
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [[ -z "$BASE" || "$BASE" =~ ^0+$ ]] || ! git cat-file -e "$BASE^{commit}"; then
+            BASE=$(git hash-object -t tree --stdin </dev/null)
+          fi
+          git diff --check "$BASE" HEAD
+      - name: Lint and type-check
+        run: |
+          python -m pip install --only-binary=:all: ruff==0.17.7 ty==1.5.0 PyYAML==6.0.5
+          make lint
+          ty check --python "$(command -v python)" osa_k
+      - name: Check workflows and shell scripts
+        run: |
+          go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+          "$(go env GOPATH)/bin/actionlint"
+          shellcheck .github/ci/*.sh
+
+  self-test:
+    strategy:
+      fail-fast: false
+      matrix:
+        python: [py314, py315]
+    uses: ./.github/workflows/native.yml
+    with:
+      check: ${{ matrix.python }}
+
+  examples:
+    uses: ./.github/workflows/native.yml
+    with:
+      check: examples
+
+  kbuild:
+    uses: ./.github/workflows/native.yml
+    with:
+      check: kbuild
+
+  offline:
+    needs: examples
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: examples
+          path: ${{ runner.temp }}/reports
+      - name: Read x86-64 archives on ARM64 without the projects or analyzers
+        run: |
+          docker run --rm --network none --user "$(id -u):$(id -g)" -w /src \
+            -v "$GITHUB_WORKSPACE/osa-k:/src/osa-k:ro" \
+            -v "$GITHUB_WORKSPACE/osa_k:/src/osa_k:ro" \
+            -v "$GITHUB_WORKSPACE/.github/ci/examples.py:/src/examples.py:ro" \
+            -v "$RUNNER_TEMP/reports:/out:ro" \
+            python:3.14-slim python3 -IB examples.py offline

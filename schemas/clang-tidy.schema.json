@@ -1,0 +1,230 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OSA-K clang-tidy configuration v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "scope",
+    "coverage",
+    "checks"
+  ],
+  "properties": {
+    "scope": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "coverage": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "required_coverage": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "paths"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "paths": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          }
+        }
+      }
+    },
+    "anchors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "origin",
+          "file",
+          "rule",
+          "message",
+          "source",
+          "reason"
+        ],
+        "properties": {
+          "origin": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "file": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "rule": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "message": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "source": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "reason": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        }
+      },
+      "default": []
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      }
+    },
+    "check_options": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "value",
+          "reason"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "value": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "reason": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        }
+      },
+      "default": []
+    },
+    "compiler_warnings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "requires_flag",
+          "reason"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "requires_flag": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "file": {
+            "type": "string",
+            "pattern": "^(?=.*\\S)(?!(?:.*/)?[.]{1,2}(?:/|$))[^/\\x00]+(?:/[^/\\x00]+)*$"
+          },
+          "reason": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        }
+      },
+      "default": []
+    },
+    "macro_exceptions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "message",
+          "macro",
+          "source_pattern",
+          "file",
+          "reason"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "message": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "macro": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "source_pattern": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "file": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "reason": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        }
+      },
+      "default": []
+    },
+    "external_diagnostics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "origin",
+          "reason"
+        ],
+        "properties": {
+          "origin": {
+            "enum": [
+              "kernel",
+              "excluded_headers"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        }
+      },
+      "default": []
+    },
+    "api_options": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "default": {}
+    }
+  }
+}

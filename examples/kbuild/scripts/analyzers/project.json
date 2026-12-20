@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "name": "example-module",
+  "analyzers": ["sparse", "smatch"],
+  "modules": ["src"],
+  "scopes": {"module": ["src"]},
+  "exclude_files": [
+    {"glob": "*.mod.c", "reason": "Kbuild generates the module metadata."}
+  ],
+  "build_variables": ["KERNEL_BUILD"],
+  "ops": {
+    "commands": {
+      "build_context": {
+        "command": [
+          "python3",
+          "scripts/analyzers/project_ops.py"
+        ]
+      },
+      "kbuild_check": {
+        "command": [
+          "make",
+          "--no-silent",
+          "-k",
+          "check",
+          "C=2",
+          "V=0",
+          "CHECK={checker}"
+        ],
+        "lock": ".osa-k/kbuild.lock"
+      }
+    }
+  }
+}

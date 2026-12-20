@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OSA-K report verification error v1",
+  "type": "object", "additionalProperties": false,
+  "required": ["schema_version", "state", "message", "failures"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "state": {"enum": ["invalid", "incomplete", "interrupted", "expectation_failed"]},
+    "message": {"type": "string"},
+    "failures": {"type": "array", "items": {
+      "type": "object", "required": ["analyzer", "code", "message"],
+      "properties": {
+        "analyzer": {"type": "string"}, "code": {"type": "string"}, "message": {"type": "string"},
+        "profile": {"type": "string"}, "batch": {"type": "integer", "minimum": 1},
+        "input": {"type": "string"}, "native_status": {"type": "integer"}, "log": {"type": "string"}
+      }
+    }}
+  }
+}

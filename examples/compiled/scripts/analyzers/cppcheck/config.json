@@ -1,0 +1,18 @@
+{
+  "scope": "library",
+  "coverage": "Configured C library sources",
+  "enabled": ["warning", "performance", "portability"],
+  "inconclusive": false,
+  "check_level": "normal",
+  "enable_unused_functions_in_full_project": false,
+  "profiles": [
+    {
+      "name": "core",
+      "roots": ["src"],
+      "build": {
+        "target": "library",
+        "libraries": ["gnu"]
+      }
+    }
+  ]
+}

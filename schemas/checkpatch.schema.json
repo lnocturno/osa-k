@@ -1,0 +1,221 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OSA-K checkpatch configuration v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "scope",
+    "coverage",
+    "strict",
+    "max_line_length"
+  ],
+  "properties": {
+    "scope": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "coverage": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "required_coverage": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "paths"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "paths": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          }
+        }
+      }
+    },
+    "version_comparisons": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "codes",
+          "integers",
+          "reason"
+        ],
+        "properties": {
+          "codes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "constructor",
+                "arity"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "constructor": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "arity": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "integers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "reason": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        }
+      },
+      "default": []
+    },
+    "logging_calls": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "file_glob",
+          "names",
+          "reason"
+        ],
+        "properties": {
+          "file_glob": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "names": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "reason": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        }
+      },
+      "default": []
+    },
+    "strict": {
+      "type": "boolean"
+    },
+    "max_line_length": {
+      "type": "integer"
+    },
+    "disabled_checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "reason"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "reason": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        }
+      },
+      "default": []
+    },
+    "macro_body_layouts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "file_glob",
+          "macro",
+          "first_entry_pattern",
+          "reason"
+        ],
+        "properties": {
+          "file_glob": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "macro": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "first_entry_pattern": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "reason": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        }
+      },
+      "default": []
+    },
+    "line_layouts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "rule",
+          "file_glob",
+          "source_pattern",
+          "reason"
+        ],
+        "properties": {
+          "rule": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "file_glob": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "source_pattern": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "reason": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        }
+      },
+      "default": []
+    }
+  }
+}

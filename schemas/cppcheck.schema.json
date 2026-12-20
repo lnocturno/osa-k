@@ -1,0 +1,421 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OSA-K cppcheck configuration v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "scope",
+    "coverage",
+    "enabled",
+    "inconclusive",
+    "check_level",
+    "enable_unused_functions_in_full_project",
+    "profiles"
+  ],
+  "properties": {
+    "scope": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "coverage": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "required_coverage": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "paths"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "paths": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          }
+        }
+      }
+    },
+    "enabled": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "warning",
+          "performance",
+          "portability",
+          "style",
+          "information",
+          "missingInclude"
+        ]
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "inconclusive": {
+      "type": "boolean"
+    },
+    "check_level": {
+      "enum": [
+        "reduced",
+        "normal",
+        "exhaustive"
+      ]
+    },
+    "enable_unused_functions_in_full_project": {
+      "type": "boolean"
+    },
+    "advisories": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "file",
+          "profiles",
+          "reason"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "file": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "profiles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "reason": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        }
+      },
+      "default": []
+    },
+    "callback_patterns": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "id",
+          "file",
+          "profiles",
+          "return_type",
+          "parameter_type",
+          "registration_containers",
+          "registrations",
+          "reason"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "id": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "file": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "profiles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "return_type": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "parameter_type": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "registration_containers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "registrations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "macro",
+                "arity",
+                "callback_arguments"
+              ],
+              "properties": {
+                "macro": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "arity": {
+                  "type": "integer"
+                },
+                "callback_arguments": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          },
+          "reason": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        }
+      },
+      "default": []
+    },
+    "omitted_system_headers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "profiles",
+          "source_roots",
+          "dependency_headers",
+          "headers",
+          "reason"
+        ],
+        "properties": {
+          "profiles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "source_roots": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "dependency_headers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "headers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "reason": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        }
+      },
+      "default": []
+    },
+    "unmatched_inline_advice": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "reason"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "reason": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      },
+      "default": {
+        "enabled": false,
+        "reason": "Unmatched suppressions remain blocking."
+      }
+    },
+    "profiles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "roots",
+          "build"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]*$"
+          },
+          "roots": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "shared_headers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "default": []
+          },
+          "build": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "target",
+              "libraries"
+            ],
+            "properties": {
+              "target": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "source_inventory": {
+                "enum": [
+                  "tracked",
+                  "target"
+                ]
+              },
+              "libraries": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "oneOf": [
+                    {
+                      "type": "string",
+                      "pattern": "\\S",
+                      "not": {
+                        "pattern": "/"
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "model"
+                      ],
+                      "properties": {
+                        "model": {
+                          "type": "string",
+                          "pattern": "\\S"
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "source_macros": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "default": []
+              },
+              "include_dirs": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "default": []
+              },
+              "forced_include": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "model",
+                  "when_exists"
+                ],
+                "properties": {
+                  "model": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "when_exists": {
+                    "type": "string",
+                    "pattern": "^(?=.*\\S)(?!(?:.*/)?[.]{1,2}(?:/|$))[^/\\x00]+(?:/[^/\\x00]+)*$"
+                  }
+                }
+              },
+              "undefines": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "default": []
+              }
+            }
+          }
+        }
+      },
+      "minItems": 1
+    },
+    "models": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "path",
+          "reason",
+          "name"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "reason": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "name": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,1 @@
+"""Linux Checkpatch driver."""

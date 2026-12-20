@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "name": "example-library",
+  "analyzers": ["cppcheck", "csa", "clang-tidy"],
+  "targets": {"library": "userspace"},
+  "scopes": {"library": ["src"]},
+  "build_variables": ["CC"],
+  "ops": {
+    "commands": {
+      "build_context": {
+        "command": [
+          "python3",
+          "scripts/analyzers/project_ops.py"
+        ]
+      },
+      "compile_commands": {
+        "command": [
+          "python3",
+          "scripts/analyzers/project_ops.py",
+          "{scope}",
+          "{output}",
+          "{log}"
+        ]
+      }
+    }
+  }
+}

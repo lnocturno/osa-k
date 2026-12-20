@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OSA-K diagnostic occurrences v1",
+  "type": "object",
+  "required": ["schema_version", "analyzer", "counts", "declarations", "findings"],
+  "if": {"properties": {"analyzer": {"enum": ["sparse", "smatch"]}}},
+  "then": {"properties": {"declarations": {"additionalProperties": {
+    "properties": {"scope": {"const": "policy"}, "rule": {"type": "null"}}
+  }}}},
+  "else": {"properties": {"declarations": {"additionalProperties": {
+    "properties": {"rule": {"type": "string"}}
+  }}}},
+  "properties": {
+    "schema_version": {"const": 1},
+    "analyzer": {"type": "string", "minLength": 1},
+    "counts": {
+      "type": "object",
+      "required": ["total", "active", "suppressed", "by_severity"],
+      "properties": {
+        "total": {"type": "integer", "minimum": 0},
+        "active": {"type": "integer", "minimum": 0},
+        "suppressed": {"type": "integer", "minimum": 0},
+        "by_severity": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 1}}
+      }
+    },
+    "native_counts": {"$ref": "#/properties/counts"},
+    "declarations": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["scope", "reason", "rule"],
+        "properties": {
+          "scope": {"type": "string", "minLength": 1},
+          "eligible_actions": {"type": "integer", "minimum": 0},
+          "reason": {"type": "string", "minLength": 1},
+          "rule": {"type": ["string", "null"], "minLength": 1}
+        }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["analyzer", "severity", "rule", "file", "line", "message", "context",
+                     "revision", "suppressed", "matches", "reason", "fingerprint"],
+        "properties": {
+          "analyzer": {"type": "string", "minLength": 1},
+          "severity": {"type": "string", "minLength": 1},
+          "rule": {"type": ["string", "null"]},
+          "file": {"type": ["string", "null"], "minLength": 1, "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))"},
+          "line": {"type": ["integer", "null"], "minimum": 0},
+          "external_file": {"type": "string", "minLength": 1},
+          "column": {"type": ["integer", "null"], "minimum": 0},
+          "end_column": {"type": ["integer", "null"], "minimum": 0},
+          "function": {"type": ["string", "null"]},
+          "action": {"$ref": "#/$defs/action"},
+          "calls": {"$ref": "#/$defs/locations"},
+          "occurrences": {
+            "type": "array", "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["action", "matches", "suppressed", "reason", "notes", "fingerprint"],
+              "properties": {
+                "action": {"$ref": "#/$defs/action"},
+                "fingerprint": {"$ref": "#/properties/findings/items/properties/fingerprint"},
+                "notes": {"$ref": "#/$defs/locations"},
+                "matches": {"$ref": "#/properties/findings/items/properties/matches"},
+                "suppressed": {"type": "boolean"},
+                "reason": {"type": ["string", "null"]}
+              }
+            }
+          },
+          "message": {"type": "string"},
+          "context": {"type": "array", "items": {"type": "string"}},
+          "revision": {"type": ["string", "null"]},
+          "suppressed": {"type": "boolean"},
+          "matches": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+          "reason": {"type": ["string", "null"]},
+          "fingerprint": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+        },
+        "if": {"properties": {"suppressed": {"const": true}}},
+        "then": {"properties": {"matches": {"minItems": 1}, "reason": {"type": "string", "minLength": 1}}},
+        "else": {"properties": {"matches": {"maxItems": 0}, "reason": {"type": "null"}}}
+      }
+    }
+  },
+  "$defs": {
+    "action": {
+      "type": "object",
+      "properties": {
+        "source": {"$ref": "#/properties/findings/items/properties/file"},
+        "target": {"type": ["string", "null"]},
+        "kind": {"enum": ["kernel", "userspace", null]},
+        "command_index": {"type": "integer", "minimum": 0},
+        "profile": {"type": "string", "minLength": 1},
+        "batch": {"type": "integer", "minimum": 1}
+      }
+    },
+    "locations": {
+      "type": "array",
+      "items": {
+        "type": "object", "required": ["file", "line", "column"],
+        "properties": {
+          "file": {"$ref": "#/properties/findings/items/properties/file"},
+          "line": {"type": "integer", "minimum": 1},
+          "column": {"type": "integer", "minimum": 1},
+          "message": {"type": "string"}
+        }
+      }
+    }
+  }
+}

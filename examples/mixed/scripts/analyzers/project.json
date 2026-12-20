@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "name": "example-mixed",
+  "analyzers": ["cppcheck", "csa", "clang-tidy"],
+  "targets": {"ks": "kernel", "us": "userspace"},
+  "modules": ["src"],
+  "clang_includes": [
+    {
+      "path": "scripts/analyzers/kernel.h",
+      "targets": ["ks"],
+      "source_dirs": ["src"],
+      "builtin_headers": true,
+      "reason": "Provide the compiler size type to kernel actions without system headers."
+    }
+  ],
+  "scopes": {"library": ["src"]},
+  "exclude_files": [{"glob": "src/vendor.c", "reason": "Imported dependency."}],
+  "build_variables": ["CC"],
+  "ops": {
+    "commands": {
+      "compile_commands": {
+        "command": [
+          "python3",
+          "scripts/analyzers/export.py",
+          "{scope}",
+          "{output}",
+          "{log}"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,57 @@
+"""Register the cppcheck analyzer."""
+
+import re
+
+from osa_k.analyzers.spec import AnalyzerSpec, PolicySpec
+from . import inputs, policy, settings
+from .exceptions import inventory
+
+
+def check_version(output):
+    # Require a diagnostic catalog that includes uninitvar.
+    match = re.match(r"Cppcheck ([0-9]+)\.([0-9]+)(?:\.[0-9]+)?(?:\s|$)", output)
+    if not match or tuple(map(int, match.groups())) < (2, 22):
+        raise ValueError(f"Cppcheck 2.22 or newer required, got {output or 'empty version output'}")
+
+
+def run(ctx, selection):
+    from .driver import execute
+
+    return execute(ctx, selection)
+
+
+def probe(ctx, selection):
+    from osa_k.runtime.process import required_tool
+    from osa_k.compilation.request import acquire
+    from osa_k.compilation.headers import probe_command
+
+    if not ctx.compilation.database:
+        return {}
+    result = {"failures": []}
+    databases = acquire(ctx, result)
+    if result["failures"]:
+        raise ValueError(", ".join(result["failures"]))
+    _, profiles = inputs.select_profiles(ctx.policy, selection)
+    policies = {row["name"]: row for row in ctx.rules["profiles"]}
+    compilers = set()
+    for profile in profiles:
+        if profile.skipped:
+            continue
+        db = databases[profile.name]
+        groups, _, _ = inputs.batches(ctx, policies[profile.name], None, db.commands, profile.sources,
+                                      verified=db.verified, database=db.scope, infer_profile=False)
+        for group in groups:
+            for entry in group:
+                name = probe_command(entry)[0]
+                compilers.add(required_tool(name, directory=entry.directory))
+    return {"compilers": sorted(compilers)}
+
+
+SPEC = AnalyzerSpec(
+    "cppcheck", run, "compilation", profiles=inputs.required_profiles, probe=probe,
+    check_version=check_version, resources=("compilers",),
+    selectors=("full", "file", "profile"),
+    policy=PolicySpec(policy.SCHEMA, policy.validate, models=True, configure=settings.configure,
+                      defaults=settings.POLICY_DEFAULTS,
+                      describe=settings.describe, inventory=inventory),
+)

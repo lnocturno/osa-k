@@ -1,0 +1,131 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OSA-K source selection v1",
+  "type": "object",
+  "required": ["schema_version", "analyzer", "basis", "selection", "selected", "excluded", "completed", "coverage"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "analyzer": {"type": "string", "minLength": 1},
+    "selection": {
+      "type": "object", "additionalProperties": false, "required": ["mode"],
+      "dependentRequired": {"files": ["resolved_files"], "resolved_files": ["files"]},
+      "properties": {
+        "mode": {"enum": ["full", "files", "stdin", "diff", "commits", "rule"]},
+        "base": {"type": "string", "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$"},
+        "rule": {"type": "string", "minLength": 1},
+        "files": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+        "resolved_files": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+        "profile": {"type": "string", "minLength": 1},
+        "scope": {"type": "string", "minLength": 1}
+      }
+    },
+    "basis": {"enum": ["tracked", "changed", "requested", "build", "commits", "unknown"]},
+    "selected": {"$ref": "#/$defs/paths"},
+    "excluded": {"$ref": "#/$defs/paths"},
+    "completed": {"$ref": "#/$defs/paths"},
+    "kbuild": {
+      "type": "array", "minItems": 1, "items": {
+        "type": "object", "additionalProperties": false, "required": ["module", "announced", "calls"],
+        "properties": {
+          "module": {"type": "string"},
+          "announced": {"type": "array", "items": {"type": "string"}},
+          "calls": {"type": "array", "items": {
+            "type": "object", "additionalProperties": false, "required": ["directory", "file", "completed"],
+            "properties": {
+              "directory": {"type": "string"}, "file": {"type": "string"}, "completed": {"type": "boolean"}
+            }
+          }}
+        }
+      }
+    },
+    "coccinelle": {
+      "type": "object", "required": ["coverage_limits", "tool_warnings"],
+      "properties": {
+        "coverage_limits": {"type": "array", "items": {
+          "type": "object",
+          "required": ["file", "line", "name", "message", "reason", "definition_sha256", "occurrences", "rules"],
+          "properties": {
+            "file": {"type": "string"}, "line": {"type": "integer", "minimum": 1},
+            "name": {"type": "string"}, "message": {"type": "string"}, "reason": {"type": "string"},
+            "definition_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+            "occurrences": {"type": "integer", "minimum": 1},
+            "rules": {"type": "object", "minProperties": 1,
+                      "additionalProperties": {"type": "integer", "minimum": 1}}
+          }
+        }},
+        "tool_warnings": {"type": "array", "items": {
+          "type": "object", "required": ["rule", "message", "reason", "occurrences"]
+        }}
+      }
+    },
+    "compilation": {
+      "type": "object",
+      "required": ["inputs", "policy_excluded", "other_targets", "inactive", "unobserved"],
+      "properties": {
+        "inputs": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["profile", "target", "database", "verified", "total", "selected", "completed",
+                         "excluded", "sources", "policy_excluded", "missing", "other_targets"],
+            "properties": {
+              "profile": {"type": ["string", "null"], "minLength": 1},
+              "target": {"type": ["string", "null"], "minLength": 1},
+              "database": {"type": "string", "minLength": 1},
+              "verified": {"type": "boolean"},
+              "total": {"type": "integer", "minimum": 1},
+              "selected": {"$ref": "#/$defs/indices"},
+              "completed": {"$ref": "#/$defs/indices"},
+              "excluded": {"$ref": "#/$defs/indices"},
+              "sources": {"$ref": "#/$defs/files"},
+              "missing": {"$ref": "#/$defs/files"},
+              "other_targets": {"$ref": "#/$defs/files"},
+              "policy_excluded": {"$ref": "#/$defs/files"}
+            }
+          }
+        },
+        "policy_excluded": {"$ref": "#/$defs/files"},
+        "other_targets": {"$ref": "#/$defs/files"},
+        "inactive": {"$ref": "#/$defs/files"},
+        "unobserved": {"$ref": "#/$defs/files"}
+      }
+    },
+    "input_sha256": {
+      "type": "object",
+      "additionalProperties": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+    },
+    "patches": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["revision", "sha256"],
+        "properties": {
+          "revision": {"type": ["string", "null"]},
+          "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+        }
+      }
+    },
+    "coverage": {
+      "type": ["object", "null"],
+      "required": ["unit", "selected", "completed", "failed", "excluded"],
+      "properties": {
+        "unit": {"enum": ["file", "patch", "translation_unit", "rule"]},
+        "selected": {"type": "integer", "minimum": 0},
+        "completed": {"type": "integer", "minimum": 0},
+        "failed": {"type": "integer", "minimum": 0},
+        "excluded": {"type": "integer", "minimum": 0}
+      }
+    }
+  },
+  "$defs": {
+    "indices": {
+      "type": "array", "uniqueItems": true, "items": {"type": "integer", "minimum": 0}
+    },
+    "files": {"type": "array", "$ref": "#/$defs/paths"},
+    "paths": {
+      "type": ["array", "null"],
+      "uniqueItems": true,
+      "items": {"type": "string", "minLength": 1, "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))"}
+    }
+  }
+}

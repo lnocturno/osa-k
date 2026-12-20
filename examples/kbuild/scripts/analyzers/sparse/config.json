@@ -1,0 +1,4 @@
+{
+  "scope": "module",
+  "coverage": "Check the external module translation units selected by Kbuild."
+}

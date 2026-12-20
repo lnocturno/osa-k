@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OSA-K execution plan v1",
+  "type": "object", "additionalProperties": false,
+  "required": ["schema_version", "project", "checks", "export_scope", "consumers"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "project": {"type": "string"},
+    "export_scope": {"type": ["string", "null"]},
+    "consumers": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+    "checks": {
+      "type": "object", "minProperties": 1,
+      "additionalProperties": {
+        "type": "object", "additionalProperties": false,
+        "required": ["family", "operations", "selection", "targets", "coverage_units"],
+        "properties": {
+          "family": {"enum": ["source", "compilation", "kbuild"]},
+          "selection": {"type": "object", "required": ["mode"]},
+          "operations": {"type": "array", "items": {"enum": ["build_context", "compile_commands", "kbuild_check"]}},
+          "coverage_units": {"type": "array", "items": {"type": "string"}},
+          "targets": {"type": "object", "additionalProperties": {"type": "string"}}
+        }
+      }
+    }
+  }
+}

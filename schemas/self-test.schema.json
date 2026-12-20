@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OSA-K self-test result v1",
+  "type": "object", "additionalProperties": false,
+  "required": ["schema_version", "state", "status", "tests", "failures", "errors", "skipped",
+               "expected_failures", "unexpected_successes", "problems", "seconds"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "state": {"enum": ["passed", "failed", "incomplete", "interrupted"]},
+    "status": {"enum": [0, 1, 2, 130, 143]},
+    "tests": {"$ref": "#/$defs/count"}, "failures": {"$ref": "#/$defs/count"},
+    "errors": {"$ref": "#/$defs/count"}, "skipped": {"$ref": "#/$defs/count"},
+    "expected_failures": {"$ref": "#/$defs/count"}, "unexpected_successes": {"$ref": "#/$defs/count"},
+    "seconds": {"type": "number", "minimum": 0},
+    "problems": {"type": "array", "items": {
+      "type": "object", "required": ["kind", "test", "reason"],
+      "properties": {"kind": {"type": "string"}, "test": {"type": ["string", "null"]}, "reason": {"type": "string"}}
+    }}
+  },
+  "$defs": {"count": {"type": "integer", "minimum": 0}}
+}

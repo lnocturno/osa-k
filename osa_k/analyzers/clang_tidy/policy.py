@@ -1,0 +1,49 @@
+"""Validate clang-tidy policy fields."""
+
+import re
+from typing import NotRequired
+
+from osa_k.analyzers.clang_common.policy import ANCHORS, validate_origins
+from osa_k.policy.schema import validate_paths, validate_project_file
+
+SCHEMA = {
+    "anchors": ANCHORS,
+    "checks": [str],
+    "check_options": [{"name": str, "value": str, "reason": str}],
+    "compiler_warnings": [{"id": str, "requires_flag": str, "file": NotRequired[str], "reason": str}],
+    "macro_exceptions": [{"id": str, "message": str, "macro": str,
+                          "source_pattern": str,
+                          "file": str, "reason": str}],
+    "external_diagnostics": [{"origin": str, "reason": str}],
+}
+
+
+def validate(path, policy, _settings, _project):
+    validate_origins(path, policy)
+    if (not policy["checks"] or len(set(policy["checks"])) != len(policy["checks"]) or
+            any(not re.fullmatch(r"(?:bugprone|linuxkernel)-[a-z0-9-]+", check)
+                for check in policy["checks"])):
+        raise ValueError(f"{path}: checks must be unique, explicit C clang-tidy names")
+    names = [row["name"] for row in policy["check_options"]]
+    if len(names) != len(set(names)) or any(name.split(".")[0] not in policy["checks"]
+                                            for name in names):
+        raise ValueError(f"{path}: options must be unique and belong to an enabled check")
+    for index, rule in enumerate(policy["compiler_warnings"]):
+        location = f"{path}.compiler_warnings[{index}]"
+        if "file" in rule:
+            validate_project_file(location, rule["file"])
+        if (not re.fullmatch(r"clang-diagnostic-[a-z0-9-]+", rule["id"]) or
+                rule["id"] == "clang-diagnostic-error"):
+            raise ValueError(f"{path}: unsupported compiler compatibility warning")
+        if not rule["requires_flag"].startswith("-W"):
+            raise ValueError(f"{path}: compiler warning requires an original warning flag")
+    for rule in policy["macro_exceptions"]:
+        if (rule["id"] not in policy["checks"] or
+                not re.fullmatch(r"[A-Za-z_]\w*", rule["macro"])):
+            raise ValueError(f"{path}: macro exception requires an enabled check "
+                             "and macro name")
+        validate_paths(path, [rule["file"]])
+        try:
+            re.compile(rule["source_pattern"])
+        except re.error as error:
+            raise ValueError(f"{path}: invalid macro source pattern: {error}") from error

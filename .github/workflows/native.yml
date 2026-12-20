@@ -1,0 +1,57 @@
+name: Native checks
+
+on:
+  workflow_call:
+    inputs:
+      check:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      DOCKER_BUILD_RECORD_UPLOAD: "false"
+      DOCKER_BUILD_SUMMARY: "false"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build the selected environment
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: .github/ci/Containerfile
+          target: ${{ inputs.check == 'examples' && 'py315' || inputs.check }}
+          tags: osa-k-check:local
+          load: true
+          cache-from: type=gha,scope=osa-k-${{ inputs.check == 'examples' && 'py315' || inputs.check }}
+          cache-to: ${{ inputs.check != 'examples' && format('type=gha,scope=osa-k-{0},mode=max,ignore-error=true', inputs.check) || '' }}
+          no-cache-filters: upstream
+      - name: Run offline as the runner user
+        shell: bash
+        env:
+          CHECK: ${{ inputs.check }}
+        run: |
+          mkdir "$RUNNER_TEMP/results"
+          docker run --rm --init --network none --user "$(id -u):$(id -g)" \
+            -v "$GITHUB_WORKSPACE:/src:ro" -v "$RUNNER_TEMP/results:/out" \
+            osa-k-check:local .github/ci/run.sh "$CHECK" 2>&1 | tee "$RUNNER_TEMP/results/console.log"
+      - name: Summarize completed checks
+        if: always()
+        run: |
+          if test -f "$RUNNER_TEMP/results/summary.md"; then
+            cat "$RUNNER_TEMP/results/summary.md" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: ${{ inputs.check }}
+          path: ${{ runner.temp }}/results
+          retention-days: 7
+          if-no-files-found: warn

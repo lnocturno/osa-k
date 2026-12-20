@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "analyzers": ["checkpatch", "coccicheck"],
+  "name": "example-source",
+  "scopes": {"sources": ["src"]}
+}

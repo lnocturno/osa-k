@@ -1,0 +1,139 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OSA-K exception audit v1",
+  "type": "object",
+  "required": ["schema_version", "analyzer", "project", "mode", "full", "counts", "disabled_rules",
+               "declarations", "states", "overlaps", "file_exceptions", "by_rule", "by_component", "reproduction"],
+  "if": {"properties": {"analyzer": {"enum": ["sparse", "smatch"]}}},
+  "then": {"properties": {"declarations": {"items": {
+    "properties": {"scope": {"const": "policy"}, "rule": {"type": "null"}}
+  }}}},
+  "else": {"properties": {"declarations": {"items": {
+    "properties": {"rule": {"type": "string"}}
+  }}}},
+  "properties": {
+    "schema_version": {"const": 1},
+    "analyzer": {"type": "string", "minLength": 1},
+    "project": {"type": "string", "minLength": 1},
+    "mode": {"enum": ["full", "files", "stdin", "diff", "commits", "shared", "database", "mixed", "rule"]},
+    "full": {"type": "boolean"},
+    "counts": {"$ref": "#/$defs/counts"},
+    "native_counts": {"$ref": "#/$defs/counts"},
+    "native_declarations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["state", "rule", "scope", "reason", "matches", "applied"],
+        "properties": {
+          "state": {"const": "unobservable"},
+          "matches": {"type": "null"},
+          "applied": {"type": "null"}
+        }
+      }
+    },
+    "disabled_rules": {"$ref": "#/$defs/names"},
+    "file_exceptions": {"$ref": "#/$defs/names"},
+    "states": {
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/state"},
+      "additionalProperties": {"type": "integer", "minimum": 1}
+    },
+    "declarations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "state", "rule", "scope", "reason", "matches", "applied"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "state": {"$ref": "#/$defs/state"},
+          "rule": {"type": ["string", "null"], "minLength": 1},
+          "scope": {"enum": ["file", "macro", "block", "line", "layout", "policy", "advisory", "symbol", "anchor", "dependency"]},
+          "reason": {"type": "string", "minLength": 1},
+          "matches": {"$ref": "#/$defs/number"},
+          "applied": {"$ref": "#/$defs/number"}
+        }
+      }
+    },
+    "overlaps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["ids", "shared_hits"],
+        "properties": {
+          "ids": {"$ref": "#/$defs/names", "minItems": 2, "maxItems": 2},
+          "shared_hits": {"$ref": "#/$defs/number"}
+        }
+      }
+    },
+    "by_rule": {"$ref": "#/$defs/groups"},
+    "by_component": {"$ref": "#/$defs/groups"},
+    "reproduction": {
+      "type": "object",
+      "required": ["gaps", "project_revision", "kit_revision", "tool_sha256"],
+      "properties": {
+        "gaps": {"$ref": "#/$defs/names"},
+        "project_revision": {"type": "string"},
+        "kit_revision": {"type": "string"},
+        "tool_sha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"}
+      }
+    },
+    "coccinelle": {"type": "object", "required": ["coverage_limits", "tool_warnings"]},
+    "comparison": {
+      "type": "object",
+      "required": ["previous", "delta", "differences", "changes"],
+      "properties": {
+        "coverage_limits": {
+          "type": "object", "required": ["comparable", "added", "removed", "changed"],
+          "properties": {
+            "comparable": {"type": "boolean"}, "added": {"type": "array"},
+            "removed": {"type": "array"}, "changed": {"type": "array"}
+          }
+        },
+        "previous": {"$ref": "#/$defs/counts"},
+        "native_delta": {"$ref": "#/properties/comparison/properties/delta"},
+        "delta": {
+          "type": "object",
+          "required": ["active", "suppressed", "total"],
+          "additionalProperties": {"type": "integer"}
+        },
+        "differences": {"$ref": "#/$defs/names"},
+        "changes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["state", "fingerprint", "before", "after"],
+            "properties": {
+              "state": {"enum": ["active", "suppressed"]},
+              "fingerprint": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+              "before": {"$ref": "#/$defs/number"},
+              "after": {"$ref": "#/$defs/number"}
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "state": {"enum": ["applied", "shadowed", "partial", "excluded", "disabled", "deduplication_possible", "unused_candidate"]},
+    "names": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+    "number": {"type": "integer", "minimum": 0},
+    "counts": {
+      "type": "object",
+      "required": ["total", "active", "suppressed", "by_severity"],
+      "properties": {
+        "total": {"$ref": "#/$defs/number"},
+        "active": {"$ref": "#/$defs/number"},
+        "suppressed": {"$ref": "#/$defs/number"},
+        "by_severity": {"type": "object", "additionalProperties": {"$ref": "#/$defs/number"}}
+      }
+    },
+    "groups": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["declarations", "active", "suppressed"],
+        "additionalProperties": {"$ref": "#/$defs/number"}
+      }
+    }
+  }
+}

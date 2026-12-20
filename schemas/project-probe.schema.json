@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OSA-K project probe v1",
+  "type": "object",
+  "required": ["schema_version", "project", "analyzers", "errors"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "errors": {"$ref": "#/$defs/errors"},
+    "project": {"type": ["string", "null"], "minLength": 1},
+    "analyzers": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["executables", "operations", "resources", "errors", "deferred", "observed_sha256"],
+        "properties": {
+          "executables": {"type": "object", "additionalProperties": {"type": ["string", "null"]}},
+          "resources": {"type": "object"},
+          "operations": {"$ref": "#/$defs/list"},
+          "observed_sha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"},
+          "errors": {"$ref": "#/$defs/errors"},
+          "deferred": {"$ref": "#/$defs/list"}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "errors": {"type": "array", "items": {
+      "type": "object", "required": ["kind", "state", "name", "message"],
+      "properties": {
+        "kind": {"enum": ["configuration", "analyzer", "tool_dependency", "project_dependency", "resource"]},
+        "state": {"enum": ["invalid", "missing", "broken"]},
+        "name": {"type": "string"}, "message": {"type": "string"}
+      }
+    }},
+    "list": {"type": "array", "items": {"type": "string"}}}
+}

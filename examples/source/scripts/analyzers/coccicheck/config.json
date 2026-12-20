@@ -1,0 +1,9 @@
+{
+  "scope": "sources",
+  "coverage": "Run report-mode rules on tracked C sources and headers under src.",
+  "skip_non_report_rules": true,
+  "macro_definition_errors": {
+    "enabled": false,
+    "reason": "Treat every parser error as an incomplete check."
+  }
+}

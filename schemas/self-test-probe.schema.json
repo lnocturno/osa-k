@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OSA-K checkout dependencies v1",
+  "type": "object", "additionalProperties": false,
+  "required": ["schema_version", "state", "resources", "errors"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "state": {"enum": ["ready", "incomplete"]},
+    "resources": {"type": "object", "additionalProperties": {"type": ["string", "null"]}},
+    "errors": {"type": "array", "items": {"type": "string"}}
+  }
+}

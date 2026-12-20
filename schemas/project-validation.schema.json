@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OSA-K project validation v1",
+  "type": "object",
+  "required": ["schema_version", "project", "config_version", "analyzers", "ops", "targets", "compile_scopes", "capabilities"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "project": {"type": "string", "minLength": 1},
+    "config_version": {"const": 1},
+    "analyzers": {"$ref": "#/$defs/names", "minItems": 1},
+    "ops": {
+      "type": "object", "additionalProperties": false,
+      "required": ["implements", "checked", "deferred"],
+      "properties": {
+        "implements": {"$ref": "#/$defs/names"},
+        "checked": {"type": "boolean"},
+        "deferred": {"$ref": "#/$defs/names"}
+      }
+    },
+    "targets": {
+      "type": "object",
+      "propertyNames": {"pattern": "^[a-z][a-z0-9_-]*$", "not": {"const": "all"}},
+      "additionalProperties": {"enum": ["kernel", "userspace"]}
+    },
+    "compile_scopes": {"$ref": "#/$defs/names"},
+    "capabilities": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "required": ["family", "requirements", "selectors", "coverage_units"],
+        "properties": {
+          "family": {"enum": ["source", "compilation", "kbuild"]},
+          "requirements": {
+            "type": "object",
+            "required": ["binary", "override", "executables", "python", "resources", "operations", "operations_with_database"],
+            "properties": {
+              "binary": {"type": "string"},
+              "override": {"type": ["string", "null"]},
+              "executables": {"$ref": "#/$defs/names"},
+              "python": {"$ref": "#/$defs/names"},
+              "resources": {"$ref": "#/$defs/names"},
+              "operations": {"$ref": "#/$defs/names"},
+              "operations_with_database": {"$ref": "#/$defs/names"}
+            }
+          },
+          "selectors": {"$ref": "#/$defs/names", "minItems": 1},
+          "coverage_units": {"$ref": "#/$defs/names", "minItems": 1}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "names": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}}
+  }
+}

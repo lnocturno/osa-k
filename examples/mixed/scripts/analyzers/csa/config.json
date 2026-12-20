@@ -1,0 +1,5 @@
+{
+  "scope": "library",
+  "coverage": "Configured C files in src.",
+  "checkers": ["core", "unix"]
+}
