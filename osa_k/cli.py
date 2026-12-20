@@ -361,12 +361,16 @@ def fetch_command(args):
     from osa_k.analyzers.checkpatch import fetch
     parser = ArgumentParser(prog="osa-k fetch", description=fetch.__doc__)
     parser.add_argument("tool", choices=["checkpatch"])
-    parser.add_argument("--revision", default="master", help="Linux master or a full commit SHA")
+    parser.add_argument("--revision", default="master", help="Linux master (default) or a full commit SHA")
     parser.add_argument("--output", type=Path, required=True, help="new snapshot directory")
     args = parser.parse_args(args)
-    sha = fetch.fetch(args.revision, args.output)
-    print(f"Checkpatch {sha} saved in {args.output}")
-    return 0
+
+    def publish():
+        sha = fetch.fetch(args.revision, args.output)
+        print(f"Checkpatch {sha} saved in {args.output}")
+        return 0
+
+    return process.entrypoint(publish)
 
 
 def dispatch_command(argv):
