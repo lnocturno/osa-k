@@ -169,6 +169,42 @@ class MixedTest(unittest.TestCase):
         self.assertIn("vendor.h", json.loads((directory / "run.json").read_bytes())["failures"][0]["message"])
 
     @requires_cppcheck("cc")
+    def test_probe_tracks_advisory_and_omission_headers_without_making_them_required(self):
+        path = self.root / "scripts/analyzers/cppcheck/config.json"
+        policy = json.loads(path.read_bytes())
+        policy["advisories"] = [dict(id="unusedFunction", profiles=["app"],
+                                     dependency_header="external.h", reason="SDK")]
+        policy["omitted_system_headers"] = [dict(profiles=["app"], source_roots=["src"],
+            dependency_headers=["implicit.h"], headers=["stdio.h"], reason="SDK")]
+        path.write_text(json.dumps(policy))
+        sdk = self.work / "sdk"
+        sdk.mkdir()
+        (sdk / "implicit.h").write_text("#include <stdio.h>\n")
+        header = sdk / "external.h"
+
+        def digest(profile="app"):
+            args = ("--analyzer", "cppcheck", "--format", "json", "--profile", profile)
+            data = json.loads(self.cli("project", "probe", *args, *self.external))
+            return data["analyzers"]["cppcheck"]["observed_sha256"]
+
+        with patch.dict(os.environ, CPATH=str(sdk), CFLAGS=f"-I{sdk}"):
+            self.export("all")
+            other = digest("driver")
+            missing = digest()
+            header.write_text("/* v1 */")
+            first = digest()
+            self.assertNotEqual(first, missing)
+            self.assertEqual(first, digest())
+            header.write_text("/* v2 */")
+            second = digest()
+            self.assertNotEqual(first, second)
+            (sdk / "implicit.h").write_text("/* v2 */")
+            self.assertNotEqual(second, digest())
+            self.assertEqual(other, digest("driver"))
+            run = self.reports("cppcheck", "--profile", "app", *self.external)["cppcheck"]
+            self.assertIn(f"header/{header}", self.sources(run)["input_sha256"])
+
+    @requires_cppcheck("cc")
     def test_implicit_headers_are_isolated_from_report_exclusions_and_keep_siblings(self):
         project = self.root / "scripts/analyzers/project.json"
         config = json.loads(project.read_bytes())

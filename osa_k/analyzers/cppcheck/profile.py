@@ -19,7 +19,7 @@ from .callbacks import callback_advice
 from .compiler import CompilerContext
 from .diagnostics import FINDINGS_EXIT, assess
 from .exceptions import unmatched_advice
-from .system_headers import dependency_advice, external_advisories, project_advice
+from .system_headers import batch_headers, project_advice
 
 
 @dataclass(frozen=True)
@@ -54,21 +54,11 @@ def prepare_command(ctx, plan, inputs, build, result, headers, compiler):
     policy = ctx.rules
     checker_report = build / "checkers.log"
     adapted = build / "adapted.json"
-    include_args = [f"-I{ctx.root}/{path}" for path in profile_build["include_dirs"]]
+    include_args, reviewed, overlays, sites, copies = batch_headers(ctx, profile, plan.roots, commands, headers)
+    result["dependency_files"] = copies
     advice = [rule for rule in policy["advisories"] if profile in rule["profiles"] and "file" in rule]
-    reviewed = [group for group in policy["omitted_system_headers"] if profile in group["profiles"]]
     advice += project_advice(ctx, set(sources) | set(ctx.scope.tracked()), reviewed)
-    overlays = {}
-    userspace = profile_build["kind"] == "userspace"
-    if userspace or ctx.header_search.required:
-        sites, result["dependency_files"] = dependency_advice(
-            ctx.root, commands, plan.roots if userspace else [], reviewed,
-            ctx.header_search, headers, overlays, include_args
-        )
-        advice.extend(sites)
-        advice.extend(external_advisories(ctx, profile, commands, include_args, overlays, result["dependency_files"]))
-        for path, digest in ctx.header_search.digests.items():
-            ctx.sources.input_sha256[f"header/{path}"] = digest
+    advice.extend(sites)
     result["adaptation"] = adapt(inputs, adapted, compiler=compiler, overlays=overlays)
     advice += unmatched_advice(ctx.sources.inline_exceptions, policy)
     advice += callback_advice(ctx.root, sources, policy, profile)

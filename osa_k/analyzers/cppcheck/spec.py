@@ -1,5 +1,6 @@
 """Register the cppcheck analyzer."""
 
+from contextlib import ExitStack
 import re
 
 from osa_k.analyzers.spec import AnalyzerSpec, PolicySpec
@@ -24,6 +25,7 @@ def probe(ctx, selection):
     from osa_k.runtime.process import required_tool
     from osa_k.compilation.request import acquire
     from osa_k.compilation.headers import probe_command
+    from .system_headers import batch_headers
 
     if not ctx.compilation.database:
         return {}
@@ -44,6 +46,8 @@ def probe(ctx, selection):
             for entry in group:
                 name = probe_command(entry)[0]
                 compilers.add(required_tool(name, directory=entry.directory))
+            with ExitStack() as stack:
+                batch_headers(ctx, profile.name, policies[profile.name]["roots"], group, stack)
     return {"compilers": sorted(compilers)}
 
 

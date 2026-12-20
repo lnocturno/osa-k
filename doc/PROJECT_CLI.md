@@ -146,7 +146,11 @@ compilation database acquisition is deferred.
 Each successful analyzer entry has `observed_sha256`. This hashes the
 resolved policy, selection, exclusions, observed tool and helper files,
 version output, available driver inputs, resources and recorded environment.
-An unsuccessful entry has null. Compare like selections in the same
+With a supplied database Cppcheck resolves the selected batches' required
+headers, dependency include sites and external advisory headers using the
+same search and temporary overlays as an analysis. The digest includes
+observed header paths and content. Optional advisory headers never become
+mandatory dependencies. An unsuccessful entry has null. Compare like selections in the same
 environment. The digest can include absolute paths. It cannot certify
 unobserved headers, dynamic libraries, future build outputs or host state.
 It is insufficient on its own to authorize reuse. Validate the saved run

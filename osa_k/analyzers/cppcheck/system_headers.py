@@ -250,33 +250,48 @@ def dependency_advice(root, commands, profile_roots, reviewed_groups, search, st
 
 
 def external_advisories(ctx, profile, commands, include_args, overlays, copies):
-    """Grant an exact rule only for one unambiguous file across the entire batch.
-
-    Cppcheck can emit a location without identifying the compilation. Resolve
-    the existing include lists after staging, without adding search paths.
-    """
+    """Only grant a rule when every command resolves the same external input."""
     search = ctx.header_search
     for index, rule in enumerate(ctx.rules["advisories"]):
         if profile not in rule["profiles"] or "dependency_header" not in rule:
             continue
         header = rule["dependency_header"]
-        paths, sources = set(), set()
+        paths, sources = set(), []
         for entry in commands:
             found = search.find(entry, header)
-            directories = [*include_directories(entry, include_args), *overlays.get(entry, ())]
-            native = search.locate(directories, header)
+            native = search.find_in(include_directories(entry, include_args), header)
+            if not native:
+                native = search.locate(overlays.get(entry, ()), header)
             if not found or not native or native.is_relative_to(ctx.root):
-                break
+                continue
             source = found.resolve()
             if source.is_relative_to(ctx.root) or source != Path(copies.get(str(native), native)).resolve():
-                break
+                continue
             if any(ch in str(native) for ch in "*?:\r\n"):
                 raise ValueError(f"Unsafe Cppcheck advisory path: {native}")
             paths.add(str(native))
-            sources.add(source)
-        else:
-            if len(sources) == 1:
-                yield dict(rule, advisory_index=index, file=str(sources.pop()), native_files=sorted(paths))
+            sources.append(source)
+        if len(sources) == len(commands) and len(set(sources)) == 1:
+            yield dict(rule, advisory_index=index, file=str(sources[0]), native_files=sorted(paths))
+
+
+def batch_headers(ctx, profile, roots, commands, stack):
+    """Resolve the same policy inputs for observation and native execution."""
+    build = ctx.settings["profiles"][profile]
+    include_args = [f"-I{ctx.root}/{path}" for path in build["include_dirs"]]
+    reviewed = [group for group in ctx.rules["omitted_system_headers"] if profile in group["profiles"]]
+    overlays = {}
+    advice, copies = dependency_advice(ctx.root, commands, roots, reviewed,
+                                       ctx.header_search, stack, overlays, include_args)
+    advice.extend(external_advisories(ctx, profile, commands, include_args, overlays, copies))
+    for path, digest in ctx.header_search.digests.items():
+        ctx.sources.input_sha256[f"header/{path}"] = digest
+    if advice or copies:
+        # Temporary overlay paths vary per run. Bind permissions to original files.
+        grants = [{key: value for key, value in rule.items() if key != "native_files"} for rule in advice]
+        ctx.sources.remember(f"header-policy/{profile}/{commands[0].index}",
+                             [grants, sorted(copies.values())])
+    return include_args, reviewed, overlays, advice, copies
 
 
 def verify_external_advice(sources, findings, policy):
