@@ -330,6 +330,8 @@ An explicit profile must own the requested input or share that header.
 Name the compiler directly and include each program's real include
 directories, preprocessor flags, target flags and dialect. If the build
 uses response files (`@file`), expand them or fail the export explicitly.
+Resolve launchers such as `ccache`, `sccache` and `env` in the exporter.
+OSA-K checks the executable field of every entry before target selection.
 Keep generated headers available while the drivers run. Build dependencies
 belong to the project.
 

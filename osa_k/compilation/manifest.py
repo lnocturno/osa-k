@@ -113,8 +113,11 @@ def verify_commands(database, manifest, project, scope):
     rows = json.loads(raw, object_pairs_hook=unique_object)
     if not isinstance(rows, list) or len(rows) != result["total_commands"]:
         raise ValueError("Compilation export action count mismatch")
-    for row in rows:
-        CompileCommand.fields(row)
+    for index, row in enumerate(rows):
+        try:
+            CompileCommand.fields(row)
+        except ValueError as error:
+            raise ValueError(f"{database}[{index}]: {error}") from error
     return result
 
 

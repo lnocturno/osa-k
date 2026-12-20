@@ -37,10 +37,7 @@ def probe_operands(group, includes):
 
 def probe_command(entry, *, includes=False):
     """Keep ABI and dialect flags. Never replay output or forced include recipes."""
-    args = entry.arguments
-    if not args or Path(args[0]).name in {"ccache", "sccache", "env"}:
-        raise ValueError("Compiler database must name the compiler directly")
-    kept = [args[0]]
+    kept = [entry.arguments[0]]
     for group in entry.operands():
         kept.extend(probe_operands(group, includes))
     return kept

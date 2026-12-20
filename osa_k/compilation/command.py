@@ -87,6 +87,10 @@ class CompileCommand:
             isinstance(arg, str) and arg and "\0" not in arg for arg in argv
         ):
             raise ValueError(f"Invalid compiler action for {source}")
+        executable = argv[0]
+        if (executable.startswith(("-", "@")) or not executable.strip()
+                or Path(executable).name in {"ccache", "sccache", "env"}):
+            raise ValueError(f"Name the compiler directly for {source}, got {executable!r}")
         return directory, source, argv
 
     @classmethod
@@ -101,13 +105,7 @@ class CompileCommand:
 
     def operands(self):
         """Keep paired flags together so their values cannot be mistaken for inputs."""
-        argv = iter(self.arguments)
-        executable = next(argv)
-        if Path(executable).name in {"ccache", "sccache"}:
-            executable = next(argv, "")
-        if not executable or executable.startswith("-"):
-            raise ValueError(f"Missing compiler executable for {self.source}")
-        return argument_groups(argv, self.source)
+        return argument_groups(self.arguments[1:], self.source)
 
     def validate(self):
         inputs = []

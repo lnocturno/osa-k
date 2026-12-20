@@ -85,8 +85,6 @@ def compiler_target(compiler, cwd):
 
 def implicit_target(command, groups):
     compiler = command.arguments[0]
-    if Path(compiler).name in {"ccache", "sccache"}:
-        compiler = command.arguments[1]
     if (re.fullmatch(r".+-(?:gcc|clang|cc)(?:-[0-9.]+)?", Path(compiler).name)
             and not any(g[0] in {"-target", "--target"} or g[0].startswith("--target=") for g in groups)):
         return compiler_target(compiler, command.directory)

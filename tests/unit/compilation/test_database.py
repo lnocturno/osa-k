@@ -67,6 +67,15 @@ class CompilationTest(unittest.TestCase):
             with self.subTest(arguments=arguments), self.assertRaises(ValueError):
                 select_commands(read_database(self.db), self.scope)
 
+    def test_require_the_direct_compiler_before_selection(self):
+        for launcher in ("ccache", "/opt/bin/sccache", "env", "@wrapper", "-c"):
+            row = dict(self.entry, arguments=[launcher, "gcc", "-c", self.source.name])
+            self.db.write_text(json.dumps([dict(self.entry, command="cc a.c"), row]))
+            with self.subTest(launcher=launcher), self.assertRaisesRegex(
+                    ValueError, r"json\[1\]: Name the compiler directly for two words.c") as error:
+                read_database(self.db)
+            self.assertIn(launcher, str(error.exception))
+
     def test_bad_rows_identify_the_database_and_position(self):
         self.db.write_text(json.dumps([dict(self.entry, command="cc -c 'two words.c'"),
                                        dict(self.entry, command="cc -c 'unterminated")]))
