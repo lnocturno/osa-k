@@ -63,6 +63,39 @@ def argument_groups(arguments, source):
         yield group
 
 
+LAUNCHERS = {"ccache", "sccache", "env"}
+
+
+def arguments(row, source):
+    if ("arguments" in row) == ("command" in row):
+        raise ValueError(f"Expected exactly one of arguments or command for {source}")
+    argv = row.get("arguments")
+    if isinstance(row.get("command"), str):
+        argv = shlex.split(row["command"])
+    if not isinstance(argv, list) or not argv or not all(
+        isinstance(arg, str) and arg and "\0" not in arg for arg in argv
+    ):
+        raise ValueError(f"Invalid compiler action for {source}")
+    return argv
+
+
+def project_entry(row):
+    """Only ProjectOps can supply bare launcher prefixes. Publish one direct argv."""
+    if not isinstance(row, dict):
+        raise ValueError("Expected a compiler action object")
+    argv = arguments(row, row.get("file"))
+    start = 0
+    for name in argv:
+        if name.startswith(("-", "@")) or "=" in name or Path(name).name not in LAUNCHERS:
+            break
+        start += 1
+    if start and start < len(argv) and "=" in argv[start]:
+        raise ValueError(f"Resolve launcher assignments before importing {row.get('file')}")
+    entry = dict(row, arguments=argv[start:])
+    entry.pop("command", None)
+    return entry
+
+
 @dataclass(frozen=True)
 class CompileCommand:
     directory: Path
@@ -80,17 +113,15 @@ class CompileCommand:
             raise ValueError(f"Expected an absolute compiler directory: {directory}")
         if not isinstance(source, str) or "\0" in source or not source.strip():
             raise ValueError("Missing compiler input file")
-        argv = row.get("arguments")
-        if argv is None and isinstance(row.get("command"), str):
-            argv = shlex.split(row["command"])
-        if not isinstance(argv, list) or not argv or not all(
-            isinstance(arg, str) and arg and "\0" not in arg for arg in argv
-        ):
-            raise ValueError(f"Invalid compiler action for {source}")
+        argv = arguments(row, source)
         executable = argv[0]
         if (executable.startswith(("-", "@")) or not executable.strip()
-                or Path(executable).name in {"ccache", "sccache", "env"}):
+                or re.match(r"[A-Za-z_][A-Za-z0-9_]*=", executable)
+                or Path(executable).name in LAUNCHERS):
             raise ValueError(f"Name the compiler directly for {source}, got {executable!r}")
+        # GCC expands response files even in option operands such as -MT @file.
+        if any(arg.startswith("@") for arg in argv[1:]):
+            raise ValueError(f"Expand compiler response files before importing {source}")
         return directory, source, argv
 
     @classmethod
@@ -111,7 +142,7 @@ class CompileCommand:
         inputs = []
         for arg, *_ in self.operands():
             compiler_output(arg)
-            if arg.startswith("@") or arg in {
+            if arg in {
                 "-E", "-S", "-M", "-MM", "-fsyntax-only", "--analyze", "-Xclang", "-Xanalyzer", "--"
             }:
                 raise ValueError(f"Unsupported compiler action/indirection {arg}: {self.source}")

@@ -11,6 +11,7 @@ from osa_k import SCHEMA_VERSION
 from osa_k.runtime.process import Interrupted
 from osa_k.runtime.files import output_directory, write_record
 from osa_k.policy.schema import unique_object
+from .command import project_entry
 from .database import parse_entries
 from .manifest import binding_digest, describe, revision, validate_manifest
 
@@ -36,7 +37,7 @@ def collect(project, scope, database, log):
     for item in record["commands"]:
         if not isinstance(item, dict) or set(item) != {"entry", "target"}:
             raise ValueError("Expected a target and entry for every compiler action")
-        rows.append(item["entry"])
+        rows.append(project_entry(item["entry"]))
         labels.append(item["target"])
     entries = parse_entries(rows, output)
     for command in entries:

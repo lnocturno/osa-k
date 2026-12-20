@@ -14,8 +14,6 @@ INCLUDE_FLAGS = ("-iquote", "-I", "-isystem", "-idirafter")
 
 def probe_operands(group, includes):
     arg = group[0]
-    if arg.startswith("@"):
-        raise ValueError("Expand compiler response files before importing the database")
     if compiler_output(arg):
         return ()
     if arg.startswith(INCLUDE_FLAGS):

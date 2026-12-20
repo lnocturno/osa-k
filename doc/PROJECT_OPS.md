@@ -111,8 +111,12 @@ at `{output}` and exit zero only after checking the entire requested build.
   objects, unexpected substitutions and missing configurations. A project
   may use a fixed, documented configuration for analysis.
 - Preserve order, repeated compilations, flags and working directories.
-  Each entry is a standard compilation database row. Prefer an
-  `arguments` array. Use the actual compiler and expand response files.
+  Supply exactly one of `arguments` (preferred) or a shell-quoted `command`.
+  OSA-K strips bare `env`, `ccache` and `sccache` prefixes, including
+  chains and absolute paths, before publishing and hashing the direct
+  compiler argument array. Only use these prefixes when transparent.
+  Resolve any launcher options or environment assignments in the project.
+  Expand response files before export, including option operands.
   Keep all source files inside the project and generated inputs available.
 - Every requested target must contribute commands. Assign a target to
   each entry from the build that produced it. A source may appear in

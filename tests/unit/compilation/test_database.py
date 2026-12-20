@@ -68,13 +68,21 @@ class CompilationTest(unittest.TestCase):
                 select_commands(read_database(self.db), self.scope)
 
     def test_require_the_direct_compiler_before_selection(self):
-        for launcher in ("ccache", "/opt/bin/sccache", "env", "@wrapper", "-c"):
+        for launcher in ("ccache", "/opt/bin/sccache", "env", "@wrapper", "-c", "CC=gcc"):
             row = dict(self.entry, arguments=[launcher, "gcc", "-c", self.source.name])
             self.db.write_text(json.dumps([dict(self.entry, command="cc a.c"), row]))
             with self.subTest(launcher=launcher), self.assertRaisesRegex(
                     ValueError, r"json\[1\]: Name the compiler directly for two words.c") as error:
                 read_database(self.db)
             self.assertIn(launcher, str(error.exception))
+
+    def test_response_operands_and_conflicting_representations_fail_on_import(self):
+        for fields in (dict(arguments=["cc", "-MT", "@args", self.source.name]),
+                       dict(command="cc -I @args -c 'two words.c'"),
+                       dict(command="cc wrong.c", arguments=["cc", self.source.name])):
+            self.db.write_text(json.dumps([dict(self.entry, **fields)]))
+            with self.subTest(fields=fields), self.assertRaises(ValueError):
+                read_database(self.db)
 
     def test_bad_rows_identify_the_database_and_position(self):
         self.db.write_text(json.dumps([dict(self.entry, command="cc -c 'two words.c'"),

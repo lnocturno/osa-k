@@ -214,6 +214,36 @@ raise RuntimeError("build failed")
         self.assertEqual(self.database.read_bytes(), previous)
         self.assertFalse(list(self.root.glob(".osa-k-*")))
 
+    def test_export_normalizes_only_transparent_launchers_before_binding(self):
+        self.script.write_text(self.script.read_text() + """
+import os
+import shlex
+output = Path(sys.argv[2])
+data = json.loads(output.read_text())
+row = data["commands"][0]["entry"]
+argv = shlex.split(os.environ["PREFIX"]) + row["arguments"]
+row["arguments"] = argv
+second = dict(row, command=shlex.join(argv))
+del second["arguments"]
+data["commands"].append(dict(target="driver", entry=second))
+output.write_text(json.dumps(data))
+""")
+        self.env["PREFIX"] = "/bin/env /opt/ccache sccache"
+        args = ("compile-commands", "--output", self.database)
+        result, _ = self.result(*args)
+        data = self.database.read_bytes()
+        first, second = json.loads(data)
+        self.assertEqual(first, second)
+        self.assertEqual(first["arguments"][:2], ["cc", "-std=c17"])
+        self.assertNotIn("command", first)
+        self.assertEqual(result["command_targets"], ["driver", "driver"])
+        self.assertEqual(result["sha256"], hashlib.sha256(data).hexdigest())
+        for prefix in ("env CC=gcc", "env BUILD-MODE=fast", "ccache --config", "env sccache -o", "cc -MT @opts"):
+            with self.subTest(prefix=prefix):
+                self.env["PREFIX"] = prefix
+                self.command(*args, status=2)
+                self.assertEqual(self.database.read_bytes(), data)
+
     def test_repeated_commands_have_independent_targets_even_for_identical_rows(self):
         self.enable_programs()
         self.script.write_text(self.script.read_text() + """
