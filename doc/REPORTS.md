@@ -201,7 +201,7 @@ osa-k run csa --project "$name" --require-coverage --audit \
     --run-dir "$job/run" || status=$?
 verified=0
 osa-k report verify --run "$job/run" --project "$name" --analyzer csa \
-    --expect-status "$status" --require-full --require-coverage \
+    --expect-status "$status" --require-full --require-coverage --examples 3 \
     --format json > "$job/verified.json" || verified=$?
 case $verified in
     0|1) cat "$job/verified.json" ;;
@@ -251,11 +251,31 @@ terminal outcome, diagnostic counts and suppression references. Worker
 selection is required. Exit 0 means clean or skipped, 1 means verified active
 findings and 2 means invalid evidence, incomplete analysis or an unmet
 expectation. On 0 or 1, `--format json` returns a [verified invocation](../schemas/report-verification.schema.json)
-with `index`, `runs` keyed by analyzer and `compilation`. The latter is
+with `index`, compact `runs` keyed by analyzer and `compilation`. The latter is
 `null` without a verified export. Otherwise it contains the export's
 `scope`, `binding_sha256` and `producer`, including the producer's recorded
-`variables` and `metadata`. The analyzer's `configuration` describes its own
-invocation, which may have a different environment from the build.
+`variables` and `metadata`. Each summary retains the invocation ID, project,
+analyzer, original `cwd` and `config_dir`, selection, outcome, status,
+coverage and active `findings` count. `project_info` and `osa_k` provide
+`commit` (null when unavailable) and `clean` (true only for a confirmed
+clean tree). `project_info.metadata` contains project build metadata.
+The full `run.json` includes the analyzer environment and tool probes.
+
+Add `--examples 3` for up to three active diagnostic examples **per analyzer**
+in `runs.<analyzer>.diagnostics.examples`. The default is zero. The first
+active locations in evidence order retain project or external paths, position,
+severity, rule, message and `active_occurrences`. Cppcheck groups by the
+same location and context as `report findings --grouped`. Clang-tidy counts
+only active occurrences within each group. `diagnostics.occurrences` counts
+all recorded native hits (`total`, `active`, `suppressed`). The analyzer's
+`findings` count continues to determine its verdict. Use `report findings`
+to inspect all occurrences, context and suppression decisions.
+
+`timing` contains aggregate phases. `slowest_operations` lists up to three
+measured rules or batches in descending wall time with `kind`, `name`
+and `wall_seconds`. The full timings remain in `run.json`. All members
+and their shared export must pass verification before any summary is returned.
+
 Use `--expect-build CC=gcc --expect-build MODE=debug` to check the build
 offline. Only declared `build_variables` can satisfy these expectations.
 An unset variable is distinct from an empty string. A matching export

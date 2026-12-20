@@ -3,9 +3,78 @@
   "title": "OSA-K verified invocation v1",
   "type": "object", "additionalProperties": false,
   "required": ["index", "runs", "compilation"],
+  "$defs": {
+    "summary": {
+      "type": "object", "additionalProperties": false,
+      "required": ["schema_version", "invocation_id", "project", "analyzer", "cwd", "config_dir",
+                   "selection", "status", "outcome", "coverage", "findings", "diagnostics",
+                   "project_info", "osa_k", "timing", "slowest_operations"],
+      "properties": {
+        "schema_version": {"const": 1},
+        "invocation_id": {"$ref": "run.schema.json#/properties/invocation_id"},
+        "project": {"$ref": "run.schema.json#/properties/project"},
+        "analyzer": {"$ref": "run.schema.json#/properties/analyzer"},
+        "cwd": {"type": "string", "pattern": "^/"},
+        "config_dir": {"type": "string", "pattern": "^/"},
+        "selection": {"$ref": "run.schema.json#/properties/selection"},
+        "status": {"enum": [0, 1]},
+        "outcome": {"enum": ["clean", "findings", "skipped"]},
+        "coverage": {"$ref": "run.schema.json#/properties/coverage"},
+        "findings": {"$ref": "run.schema.json#/properties/findings"},
+        "project_info": {
+          "$ref": "#/$defs/revision", "required": ["metadata"],
+          "properties": {"metadata": {"type": "object", "additionalProperties": {"type": "string"}}}
+        },
+        "osa_k": {"$ref": "#/$defs/revision"},
+        "diagnostics": {
+          "type": "object", "required": ["occurrences", "examples"], "additionalProperties": false,
+          "properties": {
+            "occurrences": {
+              "type": "object", "required": ["total", "active", "suppressed"], "additionalProperties": false,
+              "properties": {
+                "total": {"type": "integer", "minimum": 0},
+                "active": {"type": "integer", "minimum": 0},
+                "suppressed": {"type": "integer", "minimum": 0}
+              }
+            },
+            "examples": {"type": "array", "items": {"$ref": "#/$defs/example"}}
+          }
+        },
+        "timing": {"type": "object", "additionalProperties": {"$ref": "run.schema.json#/properties/timing/additionalProperties"}},
+        "slowest_operations": {"type": "array", "maxItems": 3, "items": {
+          "type": "object", "additionalProperties": false, "required": ["kind", "name", "wall_seconds"],
+          "properties": {
+            "kind": {"enum": ["rule", "batch"]}, "name": {"type": "string"},
+            "wall_seconds": {"type": "number", "minimum": 0}
+          }
+        }}
+      }
+    },
+    "revision": {
+      "type": "object", "required": ["commit", "clean"],
+      "properties": {
+        "commit": {"type": ["string", "null"], "pattern": "^[a-f0-9]{40}(?:[a-f0-9]{24})?$"},
+        "clean": {"type": "boolean"}
+      }
+    },
+    "example": {
+      "type": "object", "additionalProperties": false,
+      "required": ["file", "external_file", "line", "column", "severity", "rule", "message", "active_occurrences"],
+      "properties": {
+        "file": {"$ref": "findings.schema.json#/properties/findings/items/properties/file"},
+        "external_file": {"type": ["string", "null"]},
+        "line": {"$ref": "findings.schema.json#/properties/findings/items/properties/line"},
+        "column": {"type": ["integer", "null"], "minimum": 0},
+        "severity": {"type": "string", "minLength": 1},
+        "rule": {"type": ["string", "null"]},
+        "message": {"type": "string"},
+        "active_occurrences": {"type": "integer", "minimum": 1}
+      }
+    }
+  },
   "properties": {
     "index": {"$ref": "result.schema.json"},
-    "runs": {"type": "object", "minProperties": 1, "additionalProperties": {"$ref": "run.schema.json"}},
+    "runs": {"type": "object", "minProperties": 1, "additionalProperties": {"$ref": "#/$defs/summary"}},
     "compilation": {
       "type": ["object", "null"], "additionalProperties": false,
       "required": ["scope", "binding_sha256", "producer"],

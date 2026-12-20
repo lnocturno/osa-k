@@ -16,6 +16,7 @@ from osa_k.analyzers.cppcheck.inputs import accepts_target
 from osa_k.analyzers.cppcheck.assessment import assess_run
 from osa_k.analyzers.cppcheck.report import native_diagnostics, report
 from osa_k.reporting.policy import exception_lines
+from osa_k.reporting.verify import measurements
 from osa_k.reporting.reports import Reports, build_diagnostics, report_section
 
 
@@ -29,6 +30,15 @@ def display(text, rules=(), *, advice=False):
 
 
 class ReportingTest(unittest.TestCase):
+    def test_slowest_operations_preserve_tie_order_and_phase_totals(self):
+        timing = dict(workers=dict(wall_seconds=4, cpu_seconds=6), rules=[
+            dict(rule=name, wall_seconds=duration, group_seconds=[duration])
+            for name, duration in zip("abcd", (1, 2, 2, 3), strict=True)])
+        phases, tasks = measurements(timing)
+        self.assertEqual(phases, {"workers": timing["workers"]})
+        self.assertEqual([task["name"] for task in tasks], ["d", "b", "c"])
+        self.assertEqual(len(timing["rules"]), 4)
+
     def test_checkpatch_always_keeps_native_active_context(self):
         active = ("WARNING:SPACING: real finding\n#1: FILE: src/unit.c:1:\n"
                   "+int  value;\n\n")

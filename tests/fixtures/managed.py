@@ -12,8 +12,20 @@ import unittest
 from pathlib import Path
 
 from jsonschema import Draft202012Validator
+from referencing import Registry, Resource
 
 from tests.fixtures.project import KIT, copy_config, write_executable
+
+
+def validate_verification(response):
+    schemas = KIT / "schemas"
+    registry = Registry().with_resources(
+        (path.name, Resource.from_contents(json.loads(path.read_bytes())))
+        for path in schemas.glob("*.schema.json")
+    )
+    schema = json.loads((schemas / "report-verification.schema.json").read_bytes())
+    Draft202012Validator.check_schema(schema)
+    Draft202012Validator(schema, registry=registry).validate(response)
 
 
 def validate_report(directory):

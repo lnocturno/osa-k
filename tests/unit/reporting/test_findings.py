@@ -14,7 +14,7 @@ from tests.fixtures.cppcheck import classify as diagnostics
 from osa_k.analyzers.csa.driver import finish as finish_csa
 from osa_k.analyzers.sparse_smatch.diagnostics import select_findings
 from osa_k.reporting.audit import audit, native_declarations
-from osa_k.reporting.diagnostics import group_cppcheck, render
+from osa_k.reporting.diagnostics import diagnostic_summary, group_cppcheck, render
 from osa_k.reporting.result import AnalysisResult
 from osa_k.reporting.snapshot import check_findings
 from tests.fixtures.project import KIT, load, project
@@ -76,6 +76,9 @@ class FindingsTest(unittest.TestCase):
         self.assertEqual(group["file"], "src/shared.h")
         self.assertFalse(group["suppressed"])
         self.assertEqual((data["counts"]["total"], data["native_counts"]["total"]), (1, 2))
+        summary = diagnostic_summary(data, 1)
+        self.assertEqual(summary["occurrences"], dict(total=2, active=1, suppressed=1))
+        self.assertEqual(summary["examples"][0]["active_occurrences"], 1)
         kernel, user = group["occurrences"]
         self.assertEqual(kernel["reason"], "Compiler compatibility")
         self.assertIsNone(user["reason"])
@@ -268,6 +271,9 @@ class FindingsTest(unittest.TestCase):
         self.assertEqual(json.dumps(data), original)
         self.assertEqual(len(result["groups"]), 8)
         self.assertEqual(result["group_counts"], dict(total=8, active=8, suppressed=0))
+        summary = diagnostic_summary(data, 2)
+        self.assertEqual(summary["occurrences"], dict(total=9, active=8, suppressed=1))
+        self.assertEqual([x["active_occurrences"] for x in summary["examples"]], [1, 1])
         first = result["groups"][0]
         self.assertEqual((first["active"], first["suppressed"]), (1, 1))
         self.assertEqual(first["occurrences"][1]["reason"], "Reviewed.")

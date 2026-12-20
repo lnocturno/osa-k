@@ -142,7 +142,7 @@ job=$(mktemp -d)
 status=0
 osa-k run all --require-coverage --audit --run-dir "$job/run" || status=$?
 osa-k report verify --run "$job/run" --analyzer all --expect-status "$status" \
-    --require-full --require-coverage --format json > "$job/verified.json"
+    --require-full --require-coverage --examples 3 --format json > "$job/verified.json"
 ```
 
 Keep the entire invocation even on failure. [Pack it](doc/REPORTS.md#archive-an-invocation)

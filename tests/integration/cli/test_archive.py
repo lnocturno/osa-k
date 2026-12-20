@@ -10,7 +10,7 @@ import sys
 import tarfile
 
 from osa_k.reporting.archive import pack, read_archive, report_directory
-from tests.fixtures.managed import ManagedProject
+from tests.fixtures.managed import ManagedProject, validate_verification
 from tests.fixtures.project import KIT
 
 
@@ -60,7 +60,11 @@ class ArchiveTest(ManagedProject):
         shutil.rmtree(self.run_dir)
         with report_directory(self.archive) as directory:
             self.assertFalse((directory / "reports/checkpatch/artifacts").exists())
-        self.cli("report", "verify", "--run", self.archive, "--require-full", "--require-coverage", status=1)
+        verified = self.cli("report", "verify", "--run", self.archive, "--require-full",
+                            "--require-coverage", "--examples", "3", status=1)
+        validate_verification(verified)
+        row, = verified["runs"]["checkpatch"]["diagnostics"]["examples"]
+        self.assertEqual((row["rule"], row["active_occurrences"]), ("SPACING", 1))
         self.assertEqual(self.cli("report", "findings", "--run", self.archive)["counts"]["active"], 1)
         audit = self.cli("policy", "audit", "checkpatch", "--run", self.archive, "--baseline", self.archive)
         self.assertEqual(audit["comparison"]["changes"], [])

@@ -14,7 +14,7 @@ from unittest.mock import patch
 
 from jsonschema import Draft202012Validator
 
-from tests.fixtures.managed import reindex, validate_report
+from tests.fixtures.managed import reindex, validate_report, validate_verification
 from tests.fixtures.project import KIT
 from tests.requirements import requires_cppcheck
 
@@ -329,6 +329,15 @@ class MixedTest(unittest.TestCase):
             path.write_text(json.dumps(config))
         reports = self.reports("all", "--require-coverage", "--audit")
         self.assertEqual(set(reports), {"clang-tidy", "csa", "cppcheck"})
+        result = json.loads(self.cli("report", "verify", "--run", self.index.parent,
+                                     "--examples", "3", "--format", "json"))
+        validate_verification(result)
+        self.assertEqual(result["runs"].keys(), reports.keys())
+        for summary in result["runs"].values():
+            self.assertEqual(summary["diagnostics"]["examples"], [])
+        cppcheck = result["runs"]["cppcheck"]
+        self.assertNotIn("batches", cppcheck["timing"])
+        self.assertEqual(cppcheck["slowest_operations"][0]["kind"], "batch")
         exports = set()
         for tool, directory in reports.items():
             validate_report(directory)
@@ -742,6 +751,14 @@ case "$*" in *-include*) echo '/* changed */' >> scripts/analyzers/kernel.h ;; e
         raw = json.loads(self.cli(*args, "--format", "json"))
         grouped = json.loads(self.cli(*args, "--grouped", "--format", "json"))
         self.assertEqual(raw["counts"], grouped["counts"])
+        archive = self.work / "findings.tar.zst"
+        self.cli("report", "pack", "--run", report.parents[1], "--output", archive)
+        summary = json.loads(self.cli("report", "verify", "--run", archive, "--examples", "1",
+                                      "--format", "json", status=1))["runs"]["cppcheck"]
+        example, = summary["diagnostics"]["examples"]
+        self.assertEqual(example["active_occurrences"], 3)
+        self.assertEqual(summary["findings"], raw["counts"]["active"])
+        self.assertNotIn("context", example)
         hits = [o for group in grouped["groups"] for o in group["occurrences"]]
         self.assertEqual(sorted(o["index"] for o in hits), list(range(len(raw["findings"]))))
         self.assertTrue(any(g["active"] == 3 for g in grouped["groups"]))

@@ -7,6 +7,42 @@ from osa_k import SCHEMA_VERSION
 from .invocation import saved_report
 
 
+def diagnostic_location(row):
+    return {key: row.get(key) for key in ("file", "external_file", "line", "column", "severity",
+                                          "rule", "message", "context")}
+
+
+def location_key(location, index):
+    # An unidentified location is insufficient to merge whole-program diagnostics.
+    if (location["file"] or location["external_file"]) and location["line"]:
+        return json.dumps(location, sort_keys=True)
+    return index
+
+
+def diagnostic_summary(evidence, limit):
+    """Count every occurrence, retaining at most limit active locations."""
+    counts = evidence.get("native_counts", evidence["counts"])
+    examples = {}
+    grouped = evidence["analyzer"] == "cppcheck"
+    for index, row in enumerate(evidence["findings"]):
+        if not limit or not counts["active"]:
+            break
+        if row["suppressed"]:
+            continue
+        location = diagnostic_location(row)
+        key = location_key(location, index) if grouped else index
+        if key in examples:
+            examples[key]["active_occurrences"] += 1
+        elif len(examples) < limit:
+            del location["context"]
+            hits = sum(not hit["suppressed"] for hit in row["occurrences"]) if "occurrences" in row else 1
+            examples[key] = dict(location, active_occurrences=hits)
+        if not grouped and len(examples) == limit:
+            break
+    return dict(occurrences={key: counts[key] for key in ("total", "active", "suppressed")},
+                examples=list(examples.values()))
+
+
 def group_cppcheck(evidence):
     """Match locations within a run. Cross-run fingerprints deliberately omit lines."""
     groups = {}
@@ -16,12 +52,8 @@ def group_cppcheck(evidence):
                                                      for key in ("profile", "target"))
                 or type(action.get("batch")) is not int or action["batch"] < 1 or "line" not in row):
             raise ValueError(f"Missing Cppcheck evidence for occurrence {index}")
-        location = {key: row.get(key) for key in ("file", "external_file", "line", "column", "severity",
-                                                   "rule", "message", "context")}
-        # An unidentified location is insufficient to merge whole-program diagnostics.
-        key = index
-        if (row["file"] or row.get("external_file")) and row["line"]:
-            key = json.dumps(location, sort_keys=True)
+        location = diagnostic_location(row)
+        key = location_key(location, index)
         group = groups.setdefault(key, dict(location, active=0, suppressed=0, occurrences=[]))
         group["suppressed" if row["suppressed"] else "active"] += 1
         group["occurrences"].append(dict(index=index, action=action, suppressed=row["suppressed"],

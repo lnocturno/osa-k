@@ -4,6 +4,7 @@ import re
 
 from osa_k.compilation.manifest import check_build_variables, read_manifest
 from osa_k.compilation.evidence import check_extent
+from .diagnostics import diagnostic_summary
 from .metadata import clean_worktree
 from .snapshot import full_scan
 from .invocation import Rejection, read_invocation
@@ -22,11 +23,15 @@ def verify(args):
 
 
 def verify_directory(args, directory):
-    index, records, export = read_invocation(directory)
     try:
-        return check_expectations(args, index, records, export)
-    except (OSError, ValueError) as error:
-        raise Rejection("expectation_failed", str(error)) from error
+        index, records, export = read_invocation(
+            directory, summarize=lambda evidence: diagnostic_summary(evidence, args.examples))
+        try:
+            return check_expectations(args, index, records, export)
+        except (OSError, ValueError) as error:
+            raise Rejection("expectation_failed", str(error)) from error
+    except (AttributeError, IndexError, KeyError, TypeError) as error:
+        raise Rejection("invalid", f"Invalid invocation data: {error}") from error
 
 
 def check_database(args, index, records, export):
@@ -58,8 +63,42 @@ def check_expectations(args, index, records, export):
     for data in records.values():
         verify_record(args, data)
     compilation = {key: export[key] for key in ("scope", "binding_sha256", "producer")} if export else None
-    return {"index": index, "runs": {name: data[0] for name, data in records.items()},
-            "compilation": compilation}
+    return dict(index=index, runs={name: summary(data) for name, data in records.items()}, compilation=compilation)
+
+
+def revision(probe, worktree):
+    commit = probe["output"]
+    if (type(probe["status"]) is not int or probe["status"] != 0
+            or not isinstance(commit, str) or not re.fullmatch(r"[a-f0-9]{40}(?:[a-f0-9]{24})?", commit)):
+        commit = None
+    return dict(commit=commit, clean=clean_worktree(worktree))
+
+
+def measurements(timing):
+    """Keep aggregate phases and the three longest individual tasks."""
+    phases, tasks = {}, []
+    for key, value in timing.items():
+        if key == "rules":
+            tasks.extend(dict(kind="rule", name=row["rule"], wall_seconds=row["wall_seconds"])
+                         for row in value)
+        elif key == "batches":
+            tasks.extend(dict(kind="batch", name=f"{row['profile']} batch {row['batch']}",
+                              wall_seconds=row["wall_seconds"]) for row in value)
+        else:
+            phases[key] = value
+    return phases, sorted(tasks, key=lambda row: row["wall_seconds"], reverse=True)[:3]
+
+
+def summary(data):
+    """Return only caller-facing provenance, measurements and verified results."""
+    run, _, diagnostics, _ = data
+    info, kit = run["project_info"], run["osa_k"]
+    phases, slowest = measurements(run["timing"])
+    fields = ("schema_version", "invocation_id", "project", "analyzer", "cwd", "config_dir",
+              "selection", "status", "outcome", "coverage", "findings")
+    return dict({key: run[key] for key in fields}, diagnostics=diagnostics,
+                project_info=dict(revision(run["commit"], info["worktree"]), metadata=info["metadata"]),
+                osa_k=revision(kit, kit["worktree"]), timing=phases, slowest_operations=slowest)
 
 
 def check_identity(args, run, selection):

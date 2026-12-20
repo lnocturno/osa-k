@@ -94,6 +94,8 @@ def report_command(argv):
     findings.add_argument("--analyzer", choices=ANALYZERS, help="required for a run with multiple analyzers")
     findings.add_argument("--grouped", action="store_true", help="group repeated Cppcheck locations")
     verify_parser.add_argument("--analyzer", choices=(*ANALYZERS, "all"), help="expected run command")
+    verify_parser.add_argument("--examples", type=int, default=0, metavar="N",
+                               help="include up to N active diagnostic examples per analyzer")
     verify_parser.add_argument("--expect-status", type=int, help="observed run process exit code")
     build_expectations(verify_parser)
     verify_parser.add_argument("--expect-database", help="expected original supplied database path")
@@ -111,6 +113,8 @@ def report_command(argv):
     verify_parser.add_argument("--compile-manifest", type=Path, help="match a combined or target export")
     verify_parser.add_argument("--require-coverage", action="store_true", help="require positive coverage for each check")
     args = parser.parse_args(argv)
+    if args.action == "verify" and args.examples < 0:
+        parser.error("--examples must be nonnegative")
     if args.action == "pack":
         from osa_k.reporting.archive import pack
         result = pack(args.run, args.output)
@@ -132,6 +136,10 @@ def report_command(argv):
     else:
         for name, record in run["runs"].items():
             print(f"{record['project']} {name} ({record['selection']['mode']}): {record['outcome']}")
+            for example in record["diagnostics"]["examples"]:
+                path = example["file"] or example["external_file"] or "<unknown>"
+                line = example["line"] or "?"
+                print(f"  {path}:{line} [{example['rule'] or example['severity']}] {example['message']}")
     return run["index"]["status"]
 
 

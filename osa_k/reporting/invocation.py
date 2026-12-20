@@ -114,11 +114,12 @@ def regular(path, *, folder=False):
         raise ValueError(f"Missing, symlinked or invalid report path: {path}")
 
 
-def read_invocation(directory, *, findings_for=None):
-    """Validate all reports and retain findings only for the selected or sole tool."""
+def read_invocation(directory, *, findings_for=None, summarize=None):
+    """Validate each report and reduce its findings before reading the next member."""
     regular(directory, folder=True)
     regular(directory / "result.json")
-    return validate_invocation(directory, load(directory, "result.json"), findings_for=findings_for)
+    return validate_invocation(directory, load(directory, "result.json"),
+                               findings_for=findings_for, summarize=summarize)
 
 
 def check_index(directory, index):
@@ -220,7 +221,7 @@ def check_exports(directory, index, records):
     return export
 
 
-def validate_invocation(directory, index, *, findings_for=None):
+def validate_invocation(directory, index, *, findings_for=None, summarize=None):
     """Read exactly the declared reports. Never follow stored absolute paths."""
     from .snapshot import snapshot
 
@@ -235,8 +236,9 @@ def validate_invocation(directory, index, *, findings_for=None):
         for file in ("policy.json", "sources.json", "findings.json.zst"):
             regular(folder / file)
         _, sources, findings, policy = snapshot(folder, name, run=run)
-        # Release other tools' diagnostics only after checking the entire snapshot.
-        if len(index["reports"]) > 1 and name != findings_for:
+        if summarize is not None:
+            findings = summarize(findings)
+        elif len(index["reports"]) > 1 and name != findings_for:
             findings = None
         records[name] = run, sources, findings, policy
         if index["requested"] == "all" and run["selection"] != {"mode": "full"}:

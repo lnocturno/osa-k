@@ -240,7 +240,8 @@ class CheckpatchAudit(ManagedProject):
     def test_git_warning_prevents_clean_verification_and_reproduction(self):
         self.warn_on_git_status()
         directory = self.run_report()
-        status = self.verify(directory)["project_info"]["worktree"]
+        self.assertFalse(self.verify(directory)["project_info"]["clean"])
+        status = json.loads((directory / "run.json").read_bytes())["project_info"]["worktree"]
         self.assertEqual((status["status"], status["output"]), (0, ""))
         self.assertIn("could not open directory", status["stderr"])
         self.assertIn("clean project_info worktree", self.verify(directory, "--require-clean-worktrees", status=2))
@@ -251,7 +252,13 @@ class CheckpatchAudit(ManagedProject):
         (self.root / "settings/project.json").unlink()
         run = self.verify(directory, "--analyzer", "checkpatch", "--project", "sample",
                           "--mode", "full", "--require-coverage", status=1)
-        self.assertEqual(run, json.loads((directory / "run.json").read_bytes()))
+        saved = json.loads((directory / "run.json").read_bytes())
+        for field in ("project", "analyzer", "invocation_id", "config_dir", "cwd", "coverage", "findings"):
+            self.assertEqual(run[field], saved[field])
+        self.assertNotIn("command", run)
+        self.assertEqual(run["diagnostics"]["examples"], [])
+        example, = self.verify(directory, "--examples", "1", status=1)["diagnostics"]["examples"]
+        self.assertEqual(example["active_occurrences"], 1)
         for option, value in (("--project", "other"), ("--mode", "diff"), ("--analyzer", "csa"), ("--base", "a")):
             self.verify(directory, option, value, status=2)
         (directory / "findings.json.zst").write_text("{}")
