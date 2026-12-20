@@ -227,6 +227,9 @@ def audit_snapshot(current, baseline=None):
             changes["comparable"] = (full and full_scan(previous[0], previous[1], previous[3])
                                      and not set(comparison["differences"]) - {"project_revision"})
             comparison["coverage_limits"] = changes
+            before = {item["rule"] for item in previous[1]["coccinelle"]["skipped_rules"]}
+            after = {item["rule"] for item in sources["coccinelle"]["skipped_rules"]}
+            comparison["skipped_rules"] = dict(added=sorted(after - before), removed=sorted(before - after))
     return report
 
 
@@ -258,6 +261,9 @@ def comparison_lines(comparison):
                      f"{len(limits['changed'])} with changed rule counts")
         for row in limits["added"]:
             lines.append(f"  New: {row['file']}:{row['line']} [{row['name']}] {row['message']}")
+    if skipped := comparison.get("skipped_rules"):
+        lines.extend(f"Skipped rules {change}: " + ", ".join(names)
+                     for change, names in skipped.items() if names)
     if comparison["differences"]:
         lines.append("Different inputs: " + ", ".join(comparison["differences"]))
     return lines
@@ -272,6 +278,8 @@ def render(report):
         f"overlaps: {len(report['overlaps'])}",
     ]
     if "coccinelle" in report:
+        lines.extend(f"Skipped rule: {item['rule']} ({item['reason']})"
+                     for item in report["coccinelle"]["skipped_rules"])
         limits = report["coccinelle"]["coverage_limits"]
         lines.append(f"Macro coverage limits: {len(limits)} groups, "
                      f"{sum(row['occurrences'] for row in limits)} occurrences")

@@ -109,6 +109,12 @@ Use the [Coccinelle observations](COVERAGE.md#macro-coverage) from two completed
 osa-k policy audit coccicheck --run current.tar.zst --baseline previous.tar.zst --format json
 ```
 
+`coccinelle.skipped_rules` records each rule path relative to the rule
+directory and its reason (`no_report_mode`). The verifier checks this
+inventory against the excluded rule count and saved rule fingerprints.
+`comparison.skipped_rules` lists paths `added` to or `removed` from this
+inventory. Removal can also mean the rule disappeared from the directory.
+
 `comparison.coverage_limits` lists `added`, `removed` and `changed` rule
 counts. Line shifts alone do not add a limitation. Match by file, macro
 name, body digest and message, pairing identical definitions in source

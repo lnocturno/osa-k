@@ -152,7 +152,8 @@ check because later batches can contain a subset of the sources.
 ## Macro coverage
 
 For completed Coccinelle checks, `sources.json` and the audit expose
-`coccinelle.coverage_limits` and `coccinelle.tool_warnings`. A limit groups
+`coccinelle.coverage_limits`, `coccinelle.tool_warnings` and
+`coccinelle.skipped_rules`. A limit groups
 a definition and parser message by file and line. It preserves the macro
 name, exact definition SHA-256, policy reason, total occurrences and counts
 per rule. Worker records retain each native excerpt. Compatibility notices

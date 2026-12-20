@@ -77,11 +77,15 @@
         "tool_sha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"}
       }
     },
-    "coccinelle": {"type": "object", "required": ["coverage_limits", "tool_warnings"]},
+    "coccinelle": {"type": "object", "required": ["coverage_limits", "tool_warnings", "skipped_rules"]},
     "comparison": {
       "type": "object",
       "required": ["previous", "delta", "differences", "changes"],
       "properties": {
+        "skipped_rules": {
+          "type": "object", "required": ["added", "removed"],
+          "properties": {"added": {"$ref": "#/$defs/names"}, "removed": {"$ref": "#/$defs/names"}}
+        },
         "coverage_limits": {
           "type": "object", "required": ["comparable", "added", "removed", "changed"],
           "properties": {

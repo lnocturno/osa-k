@@ -112,7 +112,8 @@ def analyze(ctx, selection, log, spatch):
     print(f"{len(skipped)} unsupported rules skipped; {len(failures)} rules failed.", file=sys.stderr)
     with ctx.measure("assessment"):
         result = collect(ctx, runs, entries)
-    ctx.sources.coccinelle = {key: result[key] for key in ("coverage_limits", "tool_warnings")}
+    ctx.sources.coccinelle = dict(skipped_rules=skipped, coverage_limits=result["coverage_limits"],
+                                  tool_warnings=result["tool_warnings"])
     for row in result["findings"]:
         column, _, end = (row["column"] or "").partition("-")
         ctx.findings.add(severity="report", rule=row["rule"], line=row["line"],

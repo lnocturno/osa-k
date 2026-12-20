@@ -69,10 +69,10 @@ def native_options():
 
 def select_rules(ctx, spatch, rule=None):
     common = native_options()
+    directory = Path(rule).parent if rule else rules_directory()
     if rule:
         paths = [Path(rule)]
     else:
-        directory = rules_directory()
         if not directory.is_dir():
             raise ValueError(f"Coccinelle rules directory does not exist: {directory}")
         paths = sorted(
@@ -90,7 +90,8 @@ def select_rules(ctx, spatch, rule=None):
     for path in paths:
         if not path.is_file():
             raise ValueError(f"Coccinelle rule does not exist: {path}")
-        text = path.read_text(errors="surrogateescape")
+        content = path.read_bytes()
+        text = content.decode(errors="surrogateescape")
         lines = text.splitlines()
         if (
             any(re.match(r"\s*virtual\s+", line) for line in lines)
@@ -99,7 +100,9 @@ def select_rules(ctx, spatch, rule=None):
             if not ctx.rules["skip_non_report_rules"]:
                 raise ValueError(f"{path}: report mode is not supported")
             print(f"Skipping {path}: report mode is not supported.", file=sys.stderr)
-            skipped.append(str(path))
+            name = path.relative_to(directory).as_posix()
+            ctx.sources.remember(f"skipped_rule/{name}", content)
+            skipped.append(dict(rule=name, reason="no_report_mode"))
             continue
         required = metadata(text, "Requires")
         # Preserve GNU version ordering, including prerelease suffixes in installed tools.

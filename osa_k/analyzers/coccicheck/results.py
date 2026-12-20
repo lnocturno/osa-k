@@ -121,7 +121,7 @@ def summary(ctx, result, files, runs, skipped, entries, status, *, verbose=False
         details.extend(f"Rule adaptation [{run['rule']}]: {change}"
                        for change in run["adaptation"]["changes"])
     if skipped:
-        details.append("Unsupported report rules: " + ", ".join(skipped))
+        details.append("Unsupported report rules: " + ", ".join(item["rule"] for item in skipped))
     details.append("Evidence: findings.json, rules.json, source input lists and original "
                    "worker logs in the report directory.")
     lines.append(ctx.reports.report_section("Exception and rule details", details))

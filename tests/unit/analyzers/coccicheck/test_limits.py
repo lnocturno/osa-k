@@ -2,7 +2,7 @@
 
 import unittest
 
-from osa_k.analyzers.coccicheck.limits import compare_limits, validate_limits
+from osa_k.analyzers.coccicheck.limits import compare_limits, validate_limits, validate_skipped
 from osa_k.analyzers.coccicheck.settings import configure
 
 
@@ -28,15 +28,26 @@ class LimitsTest(unittest.TestCase):
         delta = compare_limits([self.row, extra], [changed, added])
         self.assertEqual(delta, dict(added=[added], removed=[extra], changed=[dict(before=self.row, after=changed)]))
 
+    def test_skipped_rule_evidence_must_match_count_policy_and_digests(self):
+        rules = dict(skip_non_report_rules=True)
+        skipped = [dict(rule="api/patch.cocci", reason="no_report_mode")]
+        hashes = {"skipped_rule/api/patch.cocci": "a" * 64}
+        validate_skipped(skipped, rules, hashes, 1)
+        for args in ((skipped, rules, hashes, 0), (skipped, rules, {}, 1),
+                     (skipped, dict(skip_non_report_rules=False), hashes, 1),
+                     (skipped * 2, rules, hashes, 2)):
+            with self.assertRaises(ValueError):
+                validate_skipped(*args)
+
     def test_inconsistent_rule_counts_and_unknown_notices_are_rejected(self):
         def check(rows, warnings):
             sources = dict(input_sha256={"rule/a": "a" * 64, "rule/b": "b" * 64},
                            selected=["src/a.c"], completed=["src/a.c"],
-                           coccinelle=dict(coverage_limits=rows, tool_warnings=warnings))
+                           coccinelle=dict(coverage_limits=rows, tool_warnings=warnings, skipped_rules=[]))
             policy = dict(source_roots=["src"], source_suffixes=[".h", ".c"],
                           exclude_files=[dict(glob="src/private.h", reason="Internal")],
                           macro_definition_errors=dict(enabled=True, reason="Model"))
-            validate_limits(sources, dict(completed=2),
+            validate_limits(sources, dict(completed=2, excluded=0),
                             dict(configured_policy=policy, effective_excluded_directories=["src/vendor"]))
 
         check([self.row], [])

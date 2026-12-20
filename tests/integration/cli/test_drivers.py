@@ -80,7 +80,24 @@ class Drivers(ManagedProject):
                 print("OSA_K_COCCI_COMPLETE")
         """,
         )
-        self.invoke("coccicheck")
+        rules = self.root / "rules"
+        rules.mkdir()
+        shutil.copy(self.env.pop("cocci"), rules)
+        self.env["COCCINELLE_DIR"] = str(rules)
+        baseline = self.root / "baseline"
+        self.invoke("coccicheck", "--run-dir", baseline)
+        unsupported = rules / "api/patch.cocci"
+        unsupported.parent.mkdir()
+        unsupported.write_text("virtual patch\n")
+        current = self.root / "current"
+        self.invoke("coccicheck", "--run-dir", current)
+        unsupported.unlink()
+        observed = audit("coccicheck", current, baseline)
+        self.assertEqual(observed["coccinelle"]["skipped_rules"],
+                         [dict(rule="api/patch.cocci", reason="no_report_mode")])
+        self.assertEqual(observed["comparison"]["skipped_rules"], dict(added=["api/patch.cocci"], removed=[]))
+        self.assertEqual(audit("coccicheck", baseline, current)["comparison"]["skipped_rules"]["removed"],
+                         ["api/patch.cocci"])
         external = "../sdk/api.mod.c"
         absolute = str((self.root / external).resolve())
         self.env["REPORT"] = "\n".join(f"{name}:1:1: example" for name in

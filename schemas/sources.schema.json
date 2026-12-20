@@ -39,8 +39,15 @@
       }
     },
     "coccinelle": {
-      "type": "object", "required": ["coverage_limits", "tool_warnings"],
+      "type": "object", "required": ["coverage_limits", "tool_warnings", "skipped_rules"],
       "properties": {
+        "skipped_rules": {"type": "array", "uniqueItems": true, "items": {
+          "type": "object", "additionalProperties": false, "required": ["rule", "reason"],
+          "properties": {
+            "rule": {"type": "string", "pattern": "^[^/].*\\.cocci$"},
+            "reason": {"const": "no_report_mode"}
+          }
+        }},
         "coverage_limits": {"type": "array", "items": {
           "type": "object",
           "required": ["file", "line", "name", "message", "reason", "definition_sha256", "occurrences", "rules"],

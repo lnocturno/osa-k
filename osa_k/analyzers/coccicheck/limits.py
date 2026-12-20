@@ -6,8 +6,19 @@ from pathlib import PurePosixPath
 import re
 
 from osa_k.integration.scope import Scope
-from osa_k.policy.schema import validate
+from osa_k.policy.schema import validate, validate_paths
 from .compat import tool_warning
+
+
+def validate_skipped(rows, ruleset, digests, excluded):
+    names = [row["rule"] for row in rows]
+    validate_paths("skipped_rules", names)
+    recorded = {key.removeprefix("skipped_rule/") for key in digests if key.startswith("skipped_rule/")}
+    if (len(names) != excluded or len(recorded) != excluded or set(names) != recorded
+            or names and not ruleset["skip_non_report_rules"]
+            or any(row["reason"] != "no_report_mode" or not row["rule"].endswith(".cocci") for row in rows)
+            or any(not re.fullmatch("[0-9a-f]{64}", digests[f"skipped_rule/{name}"]) for name in names)):
+        raise ValueError("Invalid skipped Coccinelle rules")
 
 
 def validate_limits(sources, coverage, policy):
@@ -28,11 +39,13 @@ def validate_limits(sources, coverage, policy):
 
     data = sources["coccinelle"]
     validate(data, {
+        "skipped_rules": [dict(rule=str, reason=str)],
         "coverage_limits": [dict(file=str, line=int, name=str, message=str, reason=str,
                                  definition_sha256=str, occurrences=int, rules=dict)],
         "tool_warnings": [dict(rule=str, message=str, reason=str, occurrences=int)],
     }, "coccinelle")
     digests = sources["input_sha256"]
+    validate_skipped(data["skipped_rules"], ruleset, digests, coverage["excluded"])
     rules = {name[5:] for name in digests if name.startswith("rule/")}
     if len(rules) != coverage["completed"] or sources["completed"] != sources["selected"]:
         raise ValueError("Incomplete Coccinelle rule or source inventory")
