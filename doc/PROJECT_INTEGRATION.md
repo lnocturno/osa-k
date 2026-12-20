@@ -66,6 +66,7 @@ strict and duplicate keys fail validation.
 | `analyzers` | Required nonempty list of enabled analyzers. Every entry requires a configuration and extra configurations fail discovery. |
 | `targets` | Map from compilation target names to `kernel` or `userspace`. Required for `compile_commands` and [Cppcheck](#supply-compiler-context). |
 | `scopes` | Map each scope name to a nonempty list of repository-relative directories. Use `.` for the whole tree. |
+| `source_groups` | Map names to repository-relative file patterns for [required coverage](#enable-tools). |
 | `source_suffixes` | A nonempty subset of `.c` and `.h`. Both are selected by default. |
 | `exclude_files` | Optional list of repository-relative `glob` patterns, each with a `reason`. |
 | `exclude_directories` | Optional list of directory exclusions. Give each a `reason` and exactly one of `path` or `glob`. |
@@ -192,22 +193,32 @@ tool explicitly fails. Missing, duplicate and undeclared analyzers fail
 before any build starts.
 
 An analyzer can require coverage of particular parts of a full scan.
-For example, the following policy fragment requires both driver and test code.
+Define groups once in `project.json` using lowercase identifiers.
 
 ```json
 {
-  "required_coverage": [
-    {"name": "driver", "paths": ["src/core/*.c"]},
-    {"name": "tests", "paths": ["**/kunit/**/*.c", "tests/unit/*.c"]}
-  ]
+  "source_groups": {
+    "driver": ["src/core/*.c"],
+    "tests": ["**/kunit/**/*.c", "tests/unit/*.c"]
+  }
 }
 ```
 
-Group names must be distinct. Each group needs at least one completed
+In each analyzer's `config.json`, select the groups it must cover.
+
+```json
+{"required_coverage": ["driver", "tests"]}
+```
+
+Omitting this list selects no groups. Unknown or repeated names fail
+validation. Groups never add inputs or override source exclusions.
+Each group needs at least one completed
 project-relative path matching one whole-path glob. A missing group makes
 the scan incomplete, even if the build succeeded. File, revision, rule,
 scope and profile selections do not imply full coverage. The offline
-verifier checks the same groups against the saved inventory.
+verifier checks the same groups against the saved inventory. The resolved
+policy stores `required_coverage` as a map from selected names to patterns,
+so it can be checked without the project checkout.
 
 Omit empty lists for Checkpatch exceptions, CSA external diagnostics and
 clang-tidy options, exceptions and external diagnostics. Omitted clang-tidy

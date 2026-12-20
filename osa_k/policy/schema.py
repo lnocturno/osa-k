@@ -2,6 +2,7 @@
 
 from pathlib import Path
 from typing import NotRequired, get_args, get_origin
+import re
 
 IDENTIFIER = r"[a-z][a-z0-9_-]*"
 
@@ -14,19 +15,19 @@ SHARED = {
                              "unless_env": NotRequired[str], "submodule": NotRequired[bool], "reason": str}],
     "extra_exclusions_env": str,
 }
-REQUIRED_COVERAGE = [{"name": str, "paths": [str]}]
 COMMON = {*SHARED, "source_roots", "coverage", "required_coverage"}
 
 
 def validate_groups(groups):
-    validate(groups, REQUIRED_COVERAGE, "required_coverage")
-    names = set()
-    for group in groups:
-        paths = group["paths"]
-        if group["name"] in names or not paths or len(paths) != len(set(paths)):
-            raise ValueError("Expected distinct coverage groups with nonempty, unique paths")
-        names.add(group["name"])
-        validate_paths("required_coverage", paths)
+    if not isinstance(groups, dict):
+        raise ValueError("Expected a mapping of coverage groups")
+    for name, paths in groups.items():
+        validate(paths, [str], f"source_groups.{name}")
+        if not re.fullmatch(IDENTIFIER, name) or not paths or len(paths) != len(set(paths)):
+            raise ValueError(f"Expected a named coverage group with nonempty, unique paths: {name!r}")
+        validate_paths("source_groups", paths)
+        if "." in paths:
+            raise ValueError(f"Expected a file pattern in coverage group {name!r}")
 
 
 def fill_defaults(data, defaults):
@@ -128,10 +129,12 @@ def validate_selection(path, policy):
     """Check the manifest once, before selecting any analyzer."""
     fill_defaults(policy, {"source_suffixes": [".c", ".h"], "exclude_files": [],
                            "exclude_directories": [], "extra_exclusions_env": "", "diagnostic_dependencies": []})
+    groups = policy.setdefault("source_groups", {})
+    validate_groups(groups)
     scopes = policy.get("scopes")
     if not isinstance(scopes, dict) or not scopes:
         raise ValueError("Expected project scopes")
-    validate(policy, {**SHARED, "scopes": {key: [str] for key in scopes}}, str(path))
+    validate(policy, {**SHARED, "source_groups": dict, "scopes": {key: [str] for key in scopes}}, str(path))
     if policy["version"] != 1:
         raise ValueError(f"{path}: unsupported project version")
     for key, roots in scopes.items():

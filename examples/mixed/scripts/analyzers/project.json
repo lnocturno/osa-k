@@ -13,6 +13,7 @@
       "reason": "Provide the compiler size type to kernel actions without system headers."
     }
   ],
+  "source_groups": {"shared": ["src/shared.c"]},
   "scopes": {"library": ["src"]},
   "exclude_files": [{"glob": "src/vendor.c", "reason": "Imported dependency."}],
   "build_variables": ["CC"],

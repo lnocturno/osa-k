@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import NotRequired, get_args, get_origin
 
 from osa_k.registry import ANALYZERS
-from osa_k.policy.schema import IDENTIFIER, REQUIRED_COVERAGE
+from osa_k.policy.schema import IDENTIFIER
 from osa_k.analyzers.cppcheck.policy import CATEGORIES
 from osa_k.analyzers.clang_common.policy import ORIGINS
 from osa_k.analyzers.cppcheck.settings import BUILD_DEFAULTS, FORCED_INCLUDE, PROFILE_DEFAULTS
@@ -54,8 +54,8 @@ def profile_build():
 def config_schema(name, spec):
     # The on-disk configuration precedes model extraction and shared scope expansion.
     fields = {"scope": TEXT, "coverage": TEXT}
-    fields["required_coverage"] = describe(REQUIRED_COVERAGE)
-    fields["required_coverage"]["items"]["properties"]["paths"].update(minItems=1, uniqueItems=True)
+    fields["required_coverage"] = {"type": "array", "uniqueItems": True,
+                                   "items": {"type": "string", "pattern": f"^{IDENTIFIER}$"}}
     fields.update({key: describe(value) for key, value in spec.schema.items()})
     if spec.models:
         # Project model descriptions may include tool-specific metadata.

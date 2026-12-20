@@ -186,6 +186,26 @@ class PolicyTest(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     policies.resolve("cppcheck", self.root)
 
+    def test_coverage_groups_expand_only_for_consumers_that_request_them(self):
+        manifest = self.policies / "project.json"
+        project = json.loads(manifest.read_bytes())
+        for groups in (None, [], {"BAD": ["src/*.c"]}, {"ok": []}, {"ok": ["../x.c"]},
+                       {"ok": ["x.c", "x.c"]}, {"ok": ["."]}):
+            manifest.write_text(json.dumps(dict(project, source_groups=groups)))
+            with self.subTest(groups=groups), self.assertRaises(ValueError):
+                discover(self.root)
+        groups = {"core": ["src/*.c"], "test": ["tests/**/*.c"]}
+        manifest.write_text(json.dumps(dict(project, source_groups=groups)))
+        for required in (["typo"], ["core", "core"], [1], None):
+            self.change("sparse", required_coverage=required)
+            with self.subTest(required=required), self.assertRaises(ValueError):
+                policies.resolve("sparse", self.root)
+        self.change("sparse", required_coverage=["core"])
+        rules = policies.resolve("sparse", self.root).rules
+        self.assertEqual(rules["required_coverage"], {"core": groups["core"]})
+        self.assertNotIn("source_groups", rules)
+        self.assertEqual(policies.resolve("smatch", self.root).rules["required_coverage"], {})
+
     def test_analyzer_scopes_are_independent_and_drive_selection(self):
         source = self.root / "src/core/sample.c"
         self.assertTrue(Scope(self.root, policies.resolve("coccicheck", self.root).rules).includes(source))

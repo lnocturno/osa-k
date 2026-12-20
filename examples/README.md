@@ -88,7 +88,10 @@ commands with `example=mixed`. The [manifest](mixed/scripts/analyzers/project.js
 uses `ops.commands` to invoke a [small exporter](mixed/scripts/analyzers/export.py).
 It checks the output of `make -Bn` against an independent object inventory.
 The [Makefile](mixed/Makefile) simulates kernel and userspace compilation
-with different macros. No kernel tree is required.
+with different macros. No kernel tree is required. All three analyzers
+require the project's `shared` source group in a full scan. The group
+checks the presence of the source. The export independently accounts
+for each compilation of that source.
 
 The [project declaration](mixed/scripts/analyzers/project.json) gives
 CSA and clang-tidy a [kernel model](mixed/scripts/analyzers/kernel.h) only

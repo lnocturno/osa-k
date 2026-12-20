@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Protocol
 
 from osa_k.policy.models import take_models
-from osa_k.policy.schema import fill_defaults, validate, validate_groups
+from osa_k.policy.schema import fill_defaults, validate
 
 if TYPE_CHECKING:
     from osa_k.execution.selection import Selection
@@ -40,15 +40,13 @@ class PolicySpec:
 
     def read(self, project, path):
         shared, data = project.policy_data(path)
-        groups = data.pop("required_coverage", [])
-        validate_groups(groups)
         fill_defaults(data, self.defaults)
         models = take_models(data, path) if self.models else []
         settings = {"registration": project.registration, "models": models}
         if self.configure:
             settings.update(self.configure(path, data, models))
         validate(data, {"coverage": str, **self.schema}, str(path))
-        rules = {**shared, **data, "required_coverage": groups}
+        rules = {**shared, **data}
         if self.validate:
             self.validate(path, rules, settings, project)
         return rules, settings

@@ -9,7 +9,7 @@ from osa_k.integration import manifest
 from osa_k.runtime.process import ToolError, required_tool
 from osa_k.integration.ops import ProjectOps
 from osa_k.integration.scope import Scope
-from osa_k.policy.schema import unique_object, validate_selection
+from osa_k.policy.schema import unique_object, validate, validate_selection
 
 
 def read(path):
@@ -55,6 +55,14 @@ class Project:
             raise ValueError(f"{path}: invalid scope {scope!r}")
         if common.keys() & data.keys() or "source_roots" in data:
             raise ValueError(f"{path}: cannot override shared policy fields")
+        groups = common.pop("source_groups")
+        required = data.pop("required_coverage", [])
+        validate(required, [str], f"{path}: required_coverage")
+        if len(required) != len(set(required)):
+            raise ValueError(f"{path}: duplicate required coverage group")
+        if unknown := set(required) - groups.keys():
+            raise ValueError(f"{path}: unknown coverage groups: {sorted(unknown)}")
+        common["required_coverage"] = {name: groups[name] for name in required}
         common["source_roots"] = scopes[scope]
         return common, data
 

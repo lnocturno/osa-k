@@ -190,6 +190,8 @@ def text_report(results, action):
                       f"  Coverage: {policy['coverage']}",
                       f"  Included paths: {', '.join(policy['source_roots'])}",
                       f"  File types: {', '.join(policy['source_suffixes'])}"]
+            if policy.get("required_coverage"):
+                lines += text_fields({"required_coverage": policy["required_coverage"]})
             exception_keys = {"disabled_checks", "macro_body_layouts", "line_layouts",
                               "advisories", "callback_patterns", "omitted_system_headers",
                               "unmatched_inline_advice", "external_diagnostics"}

@@ -163,8 +163,11 @@ subprocess.run([*sys.argv[2:], "../shared.c"], cwd=module, check=True)
     def test_completed_inputs_must_cover_required_groups_only_on_full_scans(self):
         path = self.isolated_settings() / "sparse/config.json"
         config = json.loads(path.read_text())
-        config["required_coverage"] = [dict(name="core", paths=["src/core/**"]),
-                                       dict(name="tests", paths=["**/kunit/*.c"])]
+        manifest = path.parents[1] / "project.json"
+        project = json.loads(manifest.read_bytes())
+        project["source_groups"] = {"core": ["src/core/**"], "tests": ["**/kunit/*.c"]}
+        manifest.write_text(json.dumps(project))
+        config["required_coverage"] = ["core", "tests"]
         path.write_text(json.dumps(config))
         for args, status in [((), 2), (("src/core/sample.c",), 0)]:
             run = self.root / f"report-{status}"

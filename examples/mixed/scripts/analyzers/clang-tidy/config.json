@@ -1,5 +1,6 @@
 {
   "scope": "library",
+  "required_coverage": ["shared"],
   "coverage": "Configured C files in src.",
   "checks": ["bugprone-sizeof-expression"]
 }

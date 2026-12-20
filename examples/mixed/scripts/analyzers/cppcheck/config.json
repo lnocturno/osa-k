@@ -1,5 +1,6 @@
 {
   "scope": "library",
+  "required_coverage": ["shared"],
   "coverage": "Active C sources in both build targets",
   "enabled": ["warning", "performance", "portability"],
   "inconclusive": false,

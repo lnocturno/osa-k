@@ -19,28 +19,10 @@
     },
     "required_coverage": {
       "type": "array",
+      "uniqueItems": true,
       "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "name",
-          "paths"
-        ],
-        "properties": {
-          "name": {
-            "type": "string",
-            "pattern": "\\S"
-          },
-          "paths": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "pattern": "\\S"
-            },
-            "minItems": 1,
-            "uniqueItems": true
-          }
-        }
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_-]*$"
       }
     },
     "anchors": {

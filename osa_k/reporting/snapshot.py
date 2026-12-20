@@ -169,8 +169,8 @@ def check_groups(run, sources, policy):
     if run["selection"] != {"mode": "full"}:
         return
     completed = [PurePosixPath(name) for name in sources["completed"] or []]
-    missing = [group["name"] for group in groups
-               if not any(path.full_match(pattern) for path in completed for pattern in group["paths"])]
+    missing = [name for name, patterns in groups.items()
+               if not any(path.full_match(pattern) for path in completed for pattern in patterns)]
     if missing:
         raise ValueError("Required coverage missing: " + ", ".join(missing))
 
