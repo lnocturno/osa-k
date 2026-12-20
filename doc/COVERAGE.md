@@ -189,6 +189,9 @@ be empty. Completed steps require positive evidence from both lists.
 The verifier checks the module sequence, per-step
 path multiplicities and selected translation-unit counts. Two sources
 with the same basename in different modules count independently.
+A shared source compiled in two steps also counts twice. Each step must
+supply its own evidence, including for paths outside its build directory.
+The source scope and policy exclusions apply across all steps.
 A file completes only when every announced action for it succeeds without
 frontend errors. The summary lists physical completions separately.
 Coverage counts only selected C inputs. A header selection can filter

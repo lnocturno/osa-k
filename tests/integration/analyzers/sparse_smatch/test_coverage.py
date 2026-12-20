@@ -121,6 +121,15 @@ for i in range(10):
             self.assertEqual(second["not_built"], [])
             self.assertIn("Missing checker record", result.stdout)
 
+    def test_an_extra_check_cannot_escape_the_project(self):
+        alias = self.root / "src/link.c"
+        alias.symlink_to(self.root.parent / "outside.c")
+        for path in ("../../outside.c", "link.c"):
+            result = self.run_driver("sparse", env=dict(
+                self.env, FIXTURE_BUILD_OUTPUT=f"  CHECK {path}"))
+            self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+            self.assertIn("CHECK outside project", result.stdout)
+
     def test_interrupted_or_corrupted_record_cannot_pass_driver(self):
         self.executable(self.bin / "make", """
 import json

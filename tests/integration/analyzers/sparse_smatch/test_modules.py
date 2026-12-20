@@ -38,6 +38,38 @@ if module.name != os.environ.get("OMIT"):
     subprocess.run([*sys.argv[2:], "sample.c"], cwd=module, check=True)
 """)
 
+    def test_shared_source_requires_independent_evidence_in_both_steps(self):
+        shared = self.root / "src/shared.c"
+        shared.write_text("int shared;\n")
+        self.git("add", "src/shared.c")
+        self.executable(self.bin / "make", """
+import subprocess, sys
+from pathlib import Path
+module = Path(sys.argv[1])
+print("  CHECK   ../shared.c", flush=True)
+subprocess.run([*sys.argv[2:], "../shared.c"], cwd=module, check=True)
+""")
+        run = self.root / "run"
+        result = subprocess.run([KIT / "osa-k", "run", "sparse", "src/shared.c", "--run-dir", run],
+                                cwd=self.root, env=self.env, capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        moved = run.rename(self.root / "moved")
+        shared.unlink()
+        _, reports, _ = read_invocation(moved)
+        _, sources, _, policy = reports["sparse"]
+        self.assertEqual(sources["completed"], ["src/shared.c"])
+        self.assertEqual(sources["coverage"]["completed"], 2)
+        first, second = sources["kbuild"]
+        first["calls"].append(second["calls"].pop())
+        with self.assertRaisesRegex(ValueError, "checker evidence"):
+            verify_steps(sources, policy)
+        second["calls"].append(first["calls"].pop())
+        for path in ("userspace/reader/main.c", "src/sample.mod.c", "../outside.c"):
+            first["announced"] = [path]
+            first["calls"][0]["file"] = path
+            with self.assertRaises(ValueError):
+                verify_steps(sources, policy)
+
     def test_smatch_probe_and_worker_share_project_data_across_callers(self):
         env = self.env.copy()
         del env["SMATCH_DATA_DIR"]

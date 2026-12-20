@@ -12,6 +12,7 @@ from osa_k.reporting.sources import SourceInventory
 class SourcesTest(unittest.TestCase):
     def test_kbuild_skipped_paths_are_distinct_from_skipped_invocations(self):
         inventory = SourceInventory(Path("/project"))
+        inventory.kbuild = [dict(module=".", announced=["a.c"], calls=[dict(file="a.c", completed=True)])]
         row = dict(state="complete", returncode=0, skipped=None, file="/project/a.c")
         vendor = dict(row, file="/project/vendor/b.c", skipped="policy exclusion")
         generated = dict(row, file="/project/a.mod.c", skipped="policy exclusion")

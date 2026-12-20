@@ -1,9 +1,11 @@
 """Match the expected Kbuild steps to checker evidence and count covered inputs."""
 
+import os
 import re
 from collections import Counter
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
+from osa_k.integration.scope import Scope
 from osa_k.policy.schema import validate, validate_paths
 from osa_k.reporting.result import Coverage
 
@@ -12,17 +14,15 @@ def select_sources(ctx, target):
     """Use project-relative names across all build steps."""
     scope = ctx.scope
     if target:
-        path = (ctx.root / target).resolve()
-        if not any(path.is_relative_to(module) for module in ctx.modules):
-            print(f"Skipping non-module input: {target}")
+        if not scope.includes(ctx.root / target):
             return []
+        path = (ctx.root / target).resolve()
         if not path.is_file() or path.suffix not in {".c", ".h"}:
             raise ValueError(f"Not a C source or header: {target}")
-        paths = [path] if scope.includes(ctx.root / target) else []
+        paths = [path]
     else:
         paths = scope.tracked()
-    return sorted({path.relative_to(ctx.root).as_posix() for path in map(Path.resolve, paths)
-                   if any(path.is_relative_to(module) for module in ctx.modules)})
+    return sorted({path.resolve().relative_to(ctx.root).as_posix() for path in paths})
 
 
 def coverage(ctx, module, log, records):
@@ -39,8 +39,8 @@ def coverage(ctx, module, log, records):
         name = match[1]
         path = module / name
         # Generated metadata and policy-excluded components are intentional gaps.
-        if not path.resolve().is_relative_to(module):
-            failures.append(f"CHECK outside module {module}: {name}")
+        if not Path(os.path.abspath(path)).is_relative_to(ctx.root) or not path.resolve().is_relative_to(ctx.root):
+            failures.append(f"CHECK outside project: {name}")
             continue
         if ctx.scope.input_exclusion(path):
             continue
@@ -62,10 +62,11 @@ def summarize(ctx, files, records, probes, failures, announced, *, explicit):
         if name.endswith(".c") and str(ctx.root / name) not in observed
     ]
     requested = ctx.root / files[0] if explicit and files[0].endswith(".c") else None
-    completed_calls = Counter(row["file"] for row in records
-                              if not row["skipped"] and row["state"] == "complete"
-                              and row["returncode"] == 0 and not row.get("frontend_failed"))
-    physical = announced & completed_calls
+    physical = Counter()
+    for step in ctx.sources.kbuild:
+        completed = Counter(row["file"] for row in step["calls"] if row["completed"])
+        for name, count in (Counter(step["announced"]) & completed).items():
+            physical[str(ctx.root / name)] += count
     if physical != announced and not failures:
         failures.append("Unfinished physical Kbuild checker calls")
     selected = {str(ctx.root / name) for name in files if name.endswith(".c")}
@@ -106,12 +107,15 @@ def verify_steps(sources, policy):
                       "calls": [{"file": str, "directory": str, "completed": bool}]}], "kbuild")
     if [step["module"] for step in steps] != policy["project"].get("modules", ["."]):
         raise ValueError("Kbuild steps do not match configured modules")
+    scope = Scope(PurePosixPath("/"), policy["configured_policy"],
+                  effective=policy["effective_excluded_directories"])
     observed = Counter()
     for step in steps:
         names = step["announced"]
         validate_paths("kbuild", names)
-        if not names or any(not Path(name).is_relative_to(step["module"]) or not name.endswith(".c")
-                            for name in names):
+        paths = [scope.root / name for name in names]
+        if not paths or any(path.suffix != ".c" or not scope.contains(path) or scope.exclusion(path)
+                            for path in paths):
             raise ValueError("Invalid Kbuild announcements")
         if (Counter(names) != Counter(row["file"] for row in step["calls"])
                 or any(not Path(row["directory"]).is_absolute() or not row["completed"] for row in step["calls"])):

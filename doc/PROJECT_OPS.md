@@ -163,7 +163,10 @@ project Make target that accepts `MODULE` and forwards `CHECK` to Kbuild.
 ```
 
 Each step needs visible `CHECK` lines for its own inputs. Print absolute
-paths or paths relative to that module. Keep Kbuild's original working
+paths or paths relative to that module. A module is the base directory
+for a build step. Its inputs may include shared files elsewhere in the
+project, within the analyzer's configured scope. Announce a shared file
+once per compilation in each step that builds it. Keep Kbuild's original working
 directory for each checker call so its relative diagnostics resolve correctly.
 The project owns kernel configuration, generated headers and symbol dependencies.
 Each step has its own log and checker records under `step-N/`.
