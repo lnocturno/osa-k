@@ -32,7 +32,7 @@ additional requirements from the project's build and policy.
 | --- | --- |
 | [Read and verify a saved invocation](REPORTS.md) | The kit and Python. Offline readers work without the original project checkout or analyzer executables. |
 | [Validate configuration and plan a run](PROJECT_CLI.md) | Git, the project checkout and its configuration. `--check-ops` also checks operation executables. |
-| [Checkpatch](ANALYZERS.md#checkpatch) | Perl and the Linux Checkpatch scripts. Fetching a separate snapshot uses Git and curl. |
+| [Checkpatch](ANALYZERS.md#checkpatch) | Perl and the Linux Checkpatch scripts. Fetching a snapshot uses curl with `--parallel` and `--retry-all-errors`. Git provides a second way to resolve `master` if the GitHub API is unavailable. |
 | [Coccinelle](ANALYZERS.md#coccinelle) | `spatch` with Python support, builtins, semantic patches and access to `pidfd_open`. Versioned rules use GNU `sort`. Iterator models can require `cpp`. |
 | [Clang Static Analyzer](ANALYZERS.md#clang-static-analyzer) | Clang, project headers and a compilation database. |
 | [clang-tidy](ANALYZERS.md#clang-tidy) | clang-tidy, PyYAML with LibYAML, project headers and a compilation database. |

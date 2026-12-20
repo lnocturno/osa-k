@@ -40,20 +40,26 @@ one native summary. In file mode the completion names must match the
 input list, including repeated paths. Use a fresh [invocation directory](REPORTS.md#verify-an-independent-run)
 for each patch.
 
-To prepare a standalone snapshot with Git and curl, choose a new output
-directory. Supply `master` or a full 40-digit Linux commit SHA. A pinned
-commit skips the remote reference lookup.
+To prepare a standalone snapshot, choose a new output directory. The
+default revision is Linux `master`. A full 40-digit commit SHA skips the
+remote reference lookup.
 
 ```sh
 snapshot="$(mktemp -d)/checkpatch"
-osa-k fetch checkpatch --revision master --output "$snapshot"
+osa-k fetch checkpatch --output "$snapshot"
 export CHECKPATCH_PATH="$snapshot/scripts"
 osa-k locate checkpatch
 ```
 
-The fetcher resolves `master` once, downloads the script, spelling dictionary,
-constant-structure list and documentation at that commit, checks for empty
-files and publishes the directory together. Existing destinations are refused.
+OSA-K asks the GitHub API for the commit at `refs/heads/master`. If the
+request fails or times out, it tries `git ls-remote`. Each lookup has an
+eight-second limit. An ambiguous response stops the fetch.
+
+One curl process downloads the script, spelling dictionary, constant-structure
+list and documentation in parallel at the resolved commit. Lookup, transfers
+and retries share a 45-second network budget. The command logs lookup and
+snapshot times to stderr. It publishes the directory only after all four
+transfers succeed and the files are nonempty. Existing destinations are refused.
 Keep `scripts/checkpatch-source.txt` for the resolved revision and SHA-256
 digests. The digests describe the downloaded files. Compare them with a
 trusted earlier receipt when reproducing a run.
