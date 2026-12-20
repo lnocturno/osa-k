@@ -15,8 +15,10 @@ from tests.fixtures.project import load, project
 from osa_k.analyzers.cppcheck.system_headers import (
     HeaderCopies,
     dependency_advice,
+    external_advisories,
     include_advice,
     matches_include,
+    verify_external_advice,
 )
 
 
@@ -34,6 +36,54 @@ class HeaderAdviceTest(unittest.TestCase):
             self.assertEqual(len(failures), 2)
             self.assertEqual([row["matches"] for row in ctx.findings.rows],
                              [["advisory/app/1/0", "advisory/app/1/2"], [], []])
+
+    def test_external_advice_requires_one_shared_sdk_and_all_locations(self):
+        base = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        root, sdk, other = (base / name for name in ("project", "installed", "shadow"))
+        for directory in (root, sdk, other):
+            directory.mkdir()
+            (directory / "api.h").write_text("/* SDK */")
+        source = root / "main.c"
+        source.touch()
+        rule = dict(id="unusedFunction", profiles=["app"], dependency_header="api.h", reason="SDK")
+        ctx = project(root, rules=dict(load("cppcheck"), advisories=[rule]))
+
+        def bind(*directories, profile="app", extra=()):
+            commands = [CompileCommand(root, source, ("cc", "-I", str(d), "-c", str(source)), index)
+                        for index, d in enumerate(directories)]
+            return list(external_advisories(ctx, profile, commands, extra, {}, {}))
+
+        self.assertFalse(bind(sdk, other))
+        self.assertFalse(bind(sdk, root))
+        self.assertFalse(bind(sdk, extra=["-I" + str(other)]))
+        self.assertFalse(bind(sdk, profile="different"))
+        self.assertFalse(bind(root))
+        header = sdk / "api.h"
+        rules = bind(sdk, sdk)
+        self.assertEqual(len(rules), 1)
+        self.assertIn(header, ctx.header_search.digests)
+        text = (f"{header}:1: style: helper [unusedFunction]\n"
+                f"{header}:2: style: consumer [unusedFunction]\n"
+                f"{source}:3: note: caller\n"
+                f"{header}:4: error: failure [unusedFunction]\n"
+                f"{source}:5: style: local [unusedFunction]\n"
+                f"{other}/api.h:6: style: other [unusedFunction]\n")
+        result = dict(advisory_rules=rules, profile="app", batch=1, build_target="us")
+        diagnostics(ctx, text, rules, result=result)
+        rows = ctx.findings.rows
+        self.assertEqual([row["suppressed"] for row in rows], [True, False, False, False, False])
+        self.assertEqual(rows[0]["matches"], ["advisories/0"])
+        self.assertEqual(rows[0]["external_file"], str(header))
+        self.assertEqual(ctx.findings.declarations["advisories/0"]["dependency_header"], "api.h")
+        snapshot = dict(findings=rows, declarations=ctx.findings.declarations)
+        policy = dict(configured_policy=ctx.rules)
+        evidence = dict(input_sha256={f"header/{header}": ctx.header_search.digests[header]})
+        verify_external_advice(evidence, snapshot, policy)
+        with self.assertRaises(ValueError):
+            verify_external_advice(dict(input_sha256={}), snapshot, policy)
+        rows[0]["action"]["profile"] = "other"
+        with self.assertRaises(ValueError):
+            verify_external_advice(evidence, snapshot, policy)
 
     def test_header_staging_is_lazy_and_retries_outside_the_project(self):
         with tempfile.TemporaryDirectory() as temporary:

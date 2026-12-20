@@ -89,11 +89,13 @@ class HeaderSearch:
 
     def find_in(self, directories, name):
         """Record the first match in an ordered compiler or analyzer search."""
-        for directory in directories:
-            path = directory / name
-            if path.is_file():
-                real = path.resolve(strict=True)
-                if real not in self.digests:
-                    self.digests[real] = hashlib.sha256(real.read_bytes()).hexdigest()
-                return path
-        return None
+        path = self.locate(directories, name)
+        if path is not None:
+            real = path.resolve(strict=True)
+            if real not in self.digests:
+                self.digests[real] = hashlib.sha256(real.read_bytes()).hexdigest()
+        return path
+
+    @staticmethod
+    def locate(directories, name):
+        return next((path for directory in directories if (path := directory / name).is_file()), None)

@@ -143,7 +143,7 @@ def render(row):
 
 def declaration(ctx, item):
     record = {key: value for key, value in item.items() if key != "native_files"}
-    return dict(record, scope="advisory", rule=item["id"], **ctx.findings.location(ctx.root, item["file"]))
+    return dict(record, scope="advisory", rule=item["id"], **ctx.findings.location(ctx.root, item.get("file")))
 
 
 def capture(ctx, result, row, matched, paths, excluded):
@@ -152,7 +152,10 @@ def capture(ctx, result, row, matched, paths, excluded):
         return
     matches = []
     for item in matched:
-        if item in ctx.rules["advisories"]:
+        if "advisory_index" in item:
+            key = f"advisories/{item['advisory_index']}"
+            item = ctx.rules["advisories"][item["advisory_index"]]
+        elif item in ctx.rules["advisories"]:
             key = f"advisories/{ctx.rules['advisories'].index(item)}"
         else:
             offset = result["advisory_rules"].index(item)
@@ -204,7 +207,8 @@ def matching_rules(ctx, row, paths, rules, lines):
         rule for rule in rules.get(advice_key(identifier, name, line), ())
         if (matches_exit_path(ctx.root, native, rule) if "native_files" in rule
              else source.is_relative_to(ctx.root))
-        and matches_advice(ctx, rule, name, line, message(row), note)
+        and (all(str(path) == rule["file"] for path in paths) if "advisory_index" in rule
+             else matches_advice(ctx, rule, name, line, message(row), note))
     ]
 
 

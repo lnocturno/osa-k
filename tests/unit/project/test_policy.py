@@ -151,6 +151,19 @@ class PolicyTest(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     policies.resolve("cppcheck", self.root)
 
+    def test_advisories_require_one_unambiguous_selector(self):
+        item = dict(id="unusedFunction", profiles=["reader"], reason="SDK")
+        for extra in ({}, dict(file="src/*", dependency_header="sdk/api.h"),
+                      dict(dependency_header="sdk/*.h"), dict(dependency_header="/api.h"),
+                      dict(dependency_header="../api.h"), dict(dependency_header="sdk//api.h"),
+                      dict(dependency_header="api.h", profiles=["module"]),
+                      dict(dependency_header="api.h", id="missingIncludeSystem")):
+            with self.subTest(extra=extra), self.assertRaises(ValueError):
+                self.change("cppcheck", advisories=[item | extra])
+                policies.resolve("cppcheck", self.root)
+        self.change("cppcheck", advisories=[dict(item, dependency_header="sdk/api.h")])
+        policies.resolve("cppcheck", self.root)
+
     def test_modeled_headers_reject_wildcards_and_unreviewed_roots(self):
         for headers, roots in ((["linux/*"], ["src"]), (["../types.h"], ["src"]),
                                (["stdio.h"], ["other"]), ([], ["src"])):

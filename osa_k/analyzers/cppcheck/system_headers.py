@@ -249,6 +249,56 @@ def dependency_advice(root, commands, profile_roots, reviewed_groups, search, st
     return rules, copies.originals
 
 
+def external_advisories(ctx, profile, commands, include_args, overlays, copies):
+    """Grant an exact rule only for one unambiguous file across the entire batch.
+
+    Cppcheck can emit a location without identifying the compilation. Resolve
+    the existing include lists after staging, without adding search paths.
+    """
+    search = ctx.header_search
+    for index, rule in enumerate(ctx.rules["advisories"]):
+        if profile not in rule["profiles"] or "dependency_header" not in rule:
+            continue
+        header = rule["dependency_header"]
+        paths, sources = set(), set()
+        for entry in commands:
+            found = search.find(entry, header)
+            directories = [*include_directories(entry, include_args), *overlays.get(entry, ())]
+            native = search.locate(directories, header)
+            if not found or not native or native.is_relative_to(ctx.root):
+                break
+            source = found.resolve()
+            if source.is_relative_to(ctx.root) or source != Path(copies.get(str(native), native)).resolve():
+                break
+            if any(ch in str(native) for ch in "*?:\r\n"):
+                raise ValueError(f"Unsafe Cppcheck advisory path: {native}")
+            paths.add(str(native))
+            sources.add(source)
+        else:
+            if len(sources) == 1:
+                yield dict(rule, advisory_index=index, file=str(sources.pop()), native_files=sorted(paths))
+
+
+def verify_external_advice(sources, findings, policy):
+    """External advice must retain its profile, exact rule and fingerprinted input."""
+    rules = {f"advisories/{i}": item for i, item in enumerate(policy["configured_policy"]["advisories"])
+             if "dependency_header" in item}
+    if not rules:
+        return
+    for row in findings["findings"]:
+        for key in rules.keys() & set(row["matches"]):
+            item = rules[key]
+            header = row.get("external_file")
+            digest = sources["input_sha256"].get(f"header/{header}")
+            declaration = findings["declarations"][key]
+            if (not header or row["file"] is not None or not Path(header).is_absolute()
+                    or not digest or not re.fullmatch("[0-9a-f]{64}", digest)
+                    or row["severity"] == "error" or row["rule"] != item["id"]
+                    or row["action"]["profile"] not in item["profiles"]
+                    or any(declaration[field] != value for field, value in item.items())):
+                raise ValueError(f"Unverified dependency header advisory: {key}")
+
+
 def matches_include(rule, name, line, message):
     """Require the exact emitted site and header, not just a diagnostic ID."""
     notice = NOTICE.match(message)

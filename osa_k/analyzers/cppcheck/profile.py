@@ -19,7 +19,7 @@ from .callbacks import callback_advice
 from .compiler import CompilerContext
 from .diagnostics import FINDINGS_EXIT, assess
 from .exceptions import unmatched_advice
-from .system_headers import dependency_advice, project_advice
+from .system_headers import dependency_advice, external_advisories, project_advice
 
 
 @dataclass(frozen=True)
@@ -55,7 +55,7 @@ def prepare_command(ctx, plan, inputs, build, result, headers, compiler):
     checker_report = build / "checkers.log"
     adapted = build / "adapted.json"
     include_args = [f"-I{ctx.root}/{path}" for path in profile_build["include_dirs"]]
-    advice = [rule for rule in policy["advisories"] if profile in rule["profiles"]]
+    advice = [rule for rule in policy["advisories"] if profile in rule["profiles"] and "file" in rule]
     reviewed = [group for group in policy["omitted_system_headers"] if profile in group["profiles"]]
     advice += project_advice(ctx, set(sources) | set(ctx.scope.tracked()), reviewed)
     overlays = {}
@@ -66,6 +66,7 @@ def prepare_command(ctx, plan, inputs, build, result, headers, compiler):
             ctx.header_search, headers, overlays, include_args
         )
         advice.extend(sites)
+        advice.extend(external_advisories(ctx, profile, commands, include_args, overlays, result["dependency_files"]))
         for path, digest in ctx.header_search.digests.items():
             ctx.sources.input_sha256[f"header/{path}"] = digest
     result["adaptation"] = adapt(inputs, adapted, compiler=compiler, overlays=overlays)

@@ -2,6 +2,7 @@
 
 import re
 from pathlib import Path
+from typing import NotRequired
 
 from osa_k.integration.scope import git_names
 from osa_k.policy.schema import IDENTIFIER, validate_paths
@@ -12,7 +13,8 @@ CATEGORIES = ("warning", "performance", "portability", "style", "information", "
 SCHEMA = {
     "enabled": [str], "inconclusive": bool, "check_level": str,
     "enable_unused_functions_in_full_project": bool,
-    "advisories": [{"id": str, "file": str, "profiles": [str], "reason": str}],
+    "advisories": [{"id": str, "file": NotRequired[str], "dependency_header": NotRequired[str],
+                    "profiles": [str], "reason": str}],
     "callback_patterns": [{"name": str, "id": str, "file": str, "profiles": [str],
                            "return_type": str, "parameter_type": str,
                            "registration_containers": [str],
@@ -61,17 +63,30 @@ def validate_profiles(path, policy, profiles, targets):
         validate_roots(path, row, policy["source_roots"], target, roots)
 
 
+def validate_header(path, header):
+    if (not re.fullmatch(r"[A-Za-z0-9_./-]+\.h", header) or Path(header).is_absolute()
+            or ".." in Path(header).parts or header != Path(header).as_posix()):
+        raise ValueError(f"{path}: expected an exact relative header name: {header}")
+
+
 def validate_advisories(path, policy, profiles):
     seen = set()
     for rule in policy["advisories"]:
-        key = rule["id"], rule["file"], tuple(rule["profiles"])
+        if ("file" in rule) == ("dependency_header" in rule):
+            raise ValueError(f"{path}: advisory requires exactly one file or dependency_header")
+        names = rule["profiles"]
+        key = rule["id"], rule.get("file"), rule.get("dependency_header"), frozenset(names)
         if (not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", rule["id"])
                 or rule["id"] in PROTECTED_IDS or key in seen):
             raise ValueError(f"{path}: advisory IDs must be exact, unprotected and unique")
-        if Path(rule["file"]).is_absolute() or ".." in Path(rule["file"]).parts:
-            raise ValueError(f"{path}: advisory files must be repository-relative")
-        if not rule["profiles"] or set(rule["profiles"]) - profiles.keys():
-            raise ValueError(f"{path}: advisory profiles must be supported and nonempty")
+        if not names or len(names) != len(set(names)) or set(names) - profiles.keys():
+            raise ValueError(f"{path}: advisory profiles must be distinct, supported and nonempty")
+        if "file" in rule:
+            validate_paths(path, [rule["file"]])
+        else:
+            validate_header(path, rule["dependency_header"])
+            if any(profiles[name]["kind"] != "userspace" for name in names):
+                raise ValueError(f"{path}: dependency_header requires userspace profiles")
         seen.add(key)
 
 
@@ -130,10 +145,7 @@ def validate_omissions(path, policy, profiles):
                                               for root in item["roots"]}):
             raise ValueError(f"{path}: dependency headers require unique names and userspace roots")
         for header in [*group["headers"], *dependencies]:
-            if (not re.fullmatch(r"[A-Za-z0-9_./-]+\.h", header)
-                    or Path(header).is_absolute() or ".." in Path(header).parts
-                    or header != Path(header).as_posix()):
-                raise ValueError(f"{path}: omitted headers must have exact relative names")
+            validate_header(path, header)
     return requested
 
 

@@ -330,6 +330,28 @@ include these declarations.
 Unknown missing headers, quoted local includes and truncated configurations
 block completion. Keep advisory findings visible through `advisories`.
 
+Each advisory identifies an exact diagnostic ID, profiles and a reason.
+Use `file` for a project-relative file pattern or `dependency_header`
+for one logical userspace header name. For example, an installed SDK can
+provide unused inline helpers.
+
+```json
+{
+  "advisories": [
+    {"id": "unusedFunction", "dependency_header": "sdk/list.h",
+     "profiles": ["app"], "reason": "The SDK defines optional inline helpers."}
+  ]
+}
+```
+
+All commands in the batch must resolve that name to the same external
+file in the compiler and in the adapted Cppcheck search. This rule
+adds no headers or include paths. Missing, shadowed or ambiguous names
+grant no exception. Only diagnostics located entirely in that header
+qualify. Errors and analysis integrity diagnostics remain blocking.
+The report retains the external location, header digest, profile, batch
+and reference to the original declaration for `policy audit`.
+
 Use the `core` profile in the [compiled project](../examples/compiled/).
 
 ```sh

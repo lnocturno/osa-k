@@ -217,6 +217,9 @@ def validate_snapshot(data):
         validate_limits(sources, run["coverage"], policy)
     elif "coccinelle" in sources:
         raise ValueError("Unexpected Coccinelle data")
+    if spec.name == "cppcheck":
+        from osa_k.analyzers.cppcheck.system_headers import verify_external_advice
+        verify_external_advice(sources, findings, policy)
     if spec.name == "clang-tidy":
         check_warning_actions(findings["declarations"], sources)
     return data

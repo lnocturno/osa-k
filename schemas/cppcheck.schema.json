@@ -82,7 +82,6 @@
         "additionalProperties": false,
         "required": [
           "id",
-          "file",
           "profiles",
           "reason"
         ],
@@ -93,20 +92,38 @@
           },
           "file": {
             "type": "string",
-            "pattern": "\\S"
+            "pattern": "^(?=.*\\S)(?!(?:.*/)?[.]{1,2}(?:/|$))[^/\\x00]+(?:/[^/\\x00]+)*$"
+          },
+          "dependency_header": {
+            "type": "string",
+            "pattern": "^(?!.*(?:^|/)\\.{1,2}/)(?!/)(?!.*//)[A-Za-z0-9_./-]+\\.h$"
           },
           "profiles": {
             "type": "array",
             "items": {
               "type": "string",
               "pattern": "\\S"
-            }
+            },
+            "minItems": 1,
+            "uniqueItems": true
           },
           "reason": {
             "type": "string",
             "pattern": "\\S"
           }
-        }
+        },
+        "oneOf": [
+          {
+            "required": [
+              "file"
+            ]
+          },
+          {
+            "required": [
+              "dependency_header"
+            ]
+          }
+        ]
       },
       "default": []
     },

@@ -74,6 +74,12 @@ def config_schema(name, spec):
         fields["api_options"] = {"type": "object", "additionalProperties": {"type": "string"}}
     if name == "cppcheck":
         fields["enabled"].update(items={"enum": list(CATEGORIES)}, minItems=1, uniqueItems=True)
+        advisory = fields["advisories"]["items"]
+        advisory["oneOf"] = [{"required": [key]} for key in ("file", "dependency_header")]
+        advisory["properties"]["file"] = PROJECT_FILE
+        advisory["properties"]["dependency_header"] = {
+            "type": "string", "pattern": r"^(?!.*(?:^|/)\.{1,2}/)(?!/)(?!.*//)[A-Za-z0-9_./-]+\.h$"}
+        advisory["properties"]["profiles"].update(minItems=1, uniqueItems=True)
         profiles = fields["profiles"]
         profiles["items"]["properties"]["name"] = {"type": "string", "pattern": f"^{IDENTIFIER}$"}
         profiles["minItems"] = 1
