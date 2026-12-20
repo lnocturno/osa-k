@@ -2,7 +2,7 @@
 
 import re
 
-from osa_k.compilation.manifest import read_manifest
+from osa_k.compilation.manifest import check_build_variables, read_manifest
 from osa_k.compilation.evidence import check_extent
 from .metadata import clean_worktree
 from .snapshot import full_scan
@@ -27,15 +27,6 @@ def verify_directory(args, directory):
         return check_expectations(args, index, records, export)
     except (OSError, ValueError) as error:
         raise Rejection("expectation_failed", str(error)) from error
-
-
-def check_build_variables(expectations, export):
-    for expectation in expectations:
-        name, separator, value = expectation.partition("=")
-        if not separator or not name.isascii() or not name.isidentifier():
-            raise ValueError(f"Expected a build variable NAME=VALUE, got {expectation!r}")
-        if not export or export["producer"]["variables"].get(name) != value:
-            raise ValueError(f"Compilation export does not confirm {name}={value!r}")
 
 
 def check_database(args, index, records, export):

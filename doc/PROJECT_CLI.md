@@ -14,7 +14,8 @@ osa-k project plan [--root DIR] [--config-dir DIR] [--project NAME]
 osa-k project probe [--root DIR] [--config-dir DIR] [--project NAME]
                     [--analyzer TOOL]... [--scope TARGET] [--profile NAME] [--rule FILE]
                     [--compile-commands FILE [--compile-manifest FILE]] [--format text|json]
-osa-k project verify-commands --project NAME [--scope TARGET] --compile-commands FILE
+osa-k project verify-commands --project NAME [--scope TARGET] [--expect-build NAME=VALUE]...
+                              --compile-commands FILE
                               --compile-manifest FILE [--format text|json]
 osa-k project compile-commands [--root DIR] [--config-dir DIR] [--project NAME]
                               [--scope TARGET] --output FILE [--build-log FILE]
@@ -320,7 +321,11 @@ osa-k project verify-commands --project example-library --scope all \
     --compile-commands compile_commands.json --compile-manifest export.json --format json
 ```
 
-Use the exact original scope, defaulting to `all`. Exit 0 returns the verified
+Use the exact original scope, defaulting to `all`. Pass `--expect-build NAME=VALUE`
+for each required effective producer variable. Use the same expectations
+for `report verify`. Missing, unset and empty values are distinct. Only
+an explicitly empty string matches `NAME=`. Check the original manifest
+before scheduling consumers. Exit 0 returns the verified
 export. Exit 2 rejects a missing, mismatched or invalid pair. Verification
 checks action structure, byte and binding digests, labels and counts without
 accessing original build paths. It relies on the producer for resolved path

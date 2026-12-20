@@ -72,6 +72,11 @@ def policy_main(argv):
     return 0
 
 
+def build_expectations(parser):
+    parser.add_argument("--expect-build", action="append", default=[], metavar="NAME=VALUE",
+                        help="require an exact compilation producer variable (repeatable)")
+
+
 def report_command(argv):
     from osa_k.reporting.verify import verify
 
@@ -90,8 +95,7 @@ def report_command(argv):
     findings.add_argument("--grouped", action="store_true", help="group repeated Cppcheck locations")
     verify_parser.add_argument("--analyzer", choices=(*ANALYZERS, "all"), help="expected run command")
     verify_parser.add_argument("--expect-status", type=int, help="observed run process exit code")
-    verify_parser.add_argument("--expect-build", action="append", default=[], metavar="NAME=VALUE",
-                               help="require an exact compilation producer variable (repeatable)")
+    build_expectations(verify_parser)
     verify_parser.add_argument("--expect-database", help="expected original supplied database path")
     verify_parser.add_argument("--project", help="expected project name")
     verify_parser.add_argument("--mode", help="expected selection mode")
@@ -270,6 +274,7 @@ def project_command(argv):
     offline.add_argument("--scope", default="all")
     offline.add_argument("--compile-commands", type=Path, required=True)
     offline.add_argument("--compile-manifest", type=Path, required=True)
+    build_expectations(offline)
     project_options(common)
     for action in ("plan", "probe"):
         command = actions.add_parser(action, parents=[common])
@@ -286,7 +291,8 @@ def project_command(argv):
     args = parser.parse_args(argv)
     if args.action == "verify-commands":
         from osa_k.compilation.manifest import verify_commands
-        record = verify_commands(args.compile_commands, args.compile_manifest, args.project, args.scope)
+        record = verify_commands(args.compile_commands, args.compile_manifest, args.project, args.scope,
+                                 expect_build=args.expect_build)
         print(json.dumps(record, indent=2) if args.format == "json"
               else f"{args.project}: verified {record['total_commands']} commands for {args.scope}")
         return 0

@@ -104,12 +104,22 @@ def validate_manifest(result, project):
     return result
 
 
-def verify_commands(database, manifest, project, scope):
+def check_build_variables(expectations, export):
+    for expectation in expectations:
+        name, separator, value = expectation.partition("=")
+        if not separator or not name.isascii() or not name.isidentifier():
+            raise ValueError(f"Expected a build variable NAME=VALUE, got {expectation!r}")
+        if not export or export["producer"]["variables"].get(name) != value:
+            raise ValueError(f"Compilation export does not confirm {name}={value!r}")
+
+
+def verify_commands(database, manifest, project, scope, *, expect_build=()):
     """Check a transported pair without following the producer's filesystem paths."""
     result = read_manifest(manifest, project)
     raw = database.read_bytes()
     if (scope is not None and scope != result["scope"]) or hashlib.sha256(raw).hexdigest() != result["sha256"]:
         raise ValueError("Compilation export scope or database sha256 mismatch")
+    check_build_variables(expect_build, result)
     rows = json.loads(raw, object_pairs_hook=unique_object)
     if not isinstance(rows, list) or len(rows) != result["total_commands"]:
         raise ValueError("Compilation export action count mismatch")

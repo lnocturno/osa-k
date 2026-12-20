@@ -240,11 +240,15 @@ class MixedTest(unittest.TestCase):
         self.cli("project", "plan", "--scope", "ks", status=2)
 
     def test_verify_export_without_checkout(self):
-        manifest = self.export("all")
+        with patch.dict(os.environ, CC="cc"):
+            manifest = self.export("all")
         self.root = self.work
         shutil.rmtree(self.work / "project")
         args = ["project", "verify-commands", "--project", "example-mixed", "--format", "json", *self.external]
         self.assertEqual(json.loads(self.cli(*args)), manifest)
+        self.assertEqual(json.loads(self.cli(*args, "--expect-build", "CC=cc")), manifest)
+        for mismatch in ("CC=gcc", "CC", "CC=", "UNKNOWN="):
+            self.cli(*args, "--expect-build", "CC=cc", "--expect-build", mismatch, status=2)
         self.cli(*args, "--scope", "us", status=2)
         for changes in ({"unique_sources": 2}, {"command_targets": manifest["command_targets"][::-1]},
                         {"total_commands": 5}, {"state": "started"}, {"project": "another"}):
