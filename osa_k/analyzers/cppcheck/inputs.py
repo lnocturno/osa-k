@@ -20,11 +20,6 @@ def build_profiles(settings, selections):
     return {item.name: settings["profiles"][item.name] for item in selections if not item.skipped}
 
 
-def required_profiles(project, resolved, arguments):
-    _, selected = select_profiles(resolved, arguments)
-    return build_profiles(resolved.settings, selected)
-
-
 def accepts_target(scope, settings, target):
     return (
         target is None

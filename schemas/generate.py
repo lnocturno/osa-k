@@ -96,7 +96,7 @@ def config_schema(name, spec):
 
 def schemas():
     for name, analyzer in ANALYZERS.items():
-        yield HERE / f"{name}.schema.json", config_schema(name, analyzer.policy)
+        yield HERE / f"{name}.schema.json", config_schema(name, analyzer.policy())
 
 
 if __name__ == "__main__":

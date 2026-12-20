@@ -5,7 +5,6 @@ import os
 from dataclasses import dataclass, field
 from functools import cached_property
 
-from osa_k.compilation.headers import HeaderSearch
 from osa_k.compilation.request import Compilation
 from osa_k.runtime import process as native
 from osa_k.runtime.jobs import resolve_jobs
@@ -13,9 +12,6 @@ from osa_k.policy.resolution import ResolvedPolicy, resolve
 from osa_k.project import Project
 from osa_k.registry import ANALYZERS
 from osa_k.reporting.reports import Reports
-from osa_k.reporting.policy import save_policy
-from osa_k.reporting.findings import Findings
-from osa_k.reporting.sources import SourceInventory
 from osa_k.runtime.timing import measure
 from osa_k.runtime.files import write_record
 
@@ -65,14 +61,20 @@ class AnalysisContext:
 
     @cached_property
     def header_search(self):
+        from osa_k.compilation.headers import HeaderSearch
+
         return HeaderSearch()
 
     @cached_property
     def sources(self):
+        from osa_k.reporting.sources import SourceInventory
+
         return SourceInventory(self.root)
 
     @cached_property
     def findings(self):
+        from osa_k.reporting.findings import Findings
+
         return Findings(self.policy.name)
 
     @cached_property
@@ -82,6 +84,8 @@ class AnalysisContext:
 
 def execute_driver(project, name, selection, *, directory, **options):
     def run():
+        from osa_k.reporting.policy import save_policy
+
         reports = Reports(directory / "artifacts", directory / "summary.log")
         ctx = AnalysisContext.create(project, name, reports=reports, target=selection.scope, **options)
         with ctx.measure("analysis"):

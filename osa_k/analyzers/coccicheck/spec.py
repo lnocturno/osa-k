@@ -1,8 +1,6 @@
 """Register the coccicheck analyzer."""
 
 from osa_k.analyzers.spec import AnalyzerSpec, PolicySpec
-from . import policy, settings
-from .exceptions import inventory
 
 
 def run(ctx, selection):
@@ -40,12 +38,19 @@ def probe(ctx, selection):
     return {"rules": len(rules), "builtins": sorted(map(str, builtins))}
 
 
+def policy_spec():
+    from . import policy, settings
+    from .exceptions import inventory
+
+    return PolicySpec(policy.SCHEMA, policy.validate, models=True, configure=settings.configure,
+                      defaults={"source_macros": []},
+                      describe=settings.describe, inventory=inventory)
+
+
 SPEC = AnalyzerSpec(
     "coccicheck", run, "source", binary="spatch", override="spatch",
     probe=probe, resources=("rules", "builtins", "cpp-for-iterators", "sort-for-versioned-rules"),
     extra_probes=("cpp", "python3"),
     selectors=("full", "file", "rule"), coverage_units=("rule",),
-    policy=PolicySpec(policy.SCHEMA, policy.validate, models=True, configure=settings.configure,
-                      defaults={"source_macros": []},
-                      describe=settings.describe, inventory=inventory),
+    policy=policy_spec,
 )

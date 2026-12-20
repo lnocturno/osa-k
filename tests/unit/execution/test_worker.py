@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -82,6 +83,20 @@ class WorkerTest(unittest.TestCase):
             with self.subTest(data=data), self.assertRaises(ValueError):
                 path.write_text(json.dumps(data))
                 worker.read_request(path, "_check")
+
+    def test_checker_does_not_load_unrelated_policies_or_report_writers(self):
+        for tool in ("sparse", "smatch"):
+            with self.subTest(tool=tool):
+                ctx = AnalysisContext.create(self.project, tool, binary="/bin/true")
+                command = worker.checker_command(ctx, self.root, probe=True)
+                # Trace a fresh interpreter, independent of imports in the test runner.
+                trace = subprocess.run([*command[:2], "-X", "importtime", *command[2:], "input.c"],
+                                       check=True, capture_output=True, text=True)
+                self.assertIn("osa_k.analyzers.sparse_smatch.exceptions", trace.stderr)
+                for module in ("checkpatch.sources", "clang_common.compilation", "cppcheck.policy",
+                               "coccicheck.policy", "clang_tidy.policy", "csa.policy"):
+                    self.assertNotIn(f"osa_k.analyzers.{module}", trace.stderr)
+                self.assertNotIn("osa_k.reporting.findings", trace.stderr)
 
     def test_checker_verifies_configuration_before_native_command(self):
         ctx = AnalysisContext.create(self.project, "sparse", jobs=3, binary="/opt/sparse")

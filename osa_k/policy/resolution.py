@@ -63,7 +63,7 @@ def resolve(name, root, project=None, *, target=None):
     project = project or discover(root)
     path = project.paths.policy(name)
     analyzer = ANALYZERS[name]
-    rules, settings = analyzer.policy.read(project, path)
+    rules, settings = analyzer.policy().read(project, path)
     resolved = ResolvedPolicy(name, root, path, rules, settings)
     if invalid := resolved.scope.invalid_roots():
         raise ValueError("Expected source directories inside the project: " + ", ".join(map(str, invalid)))
@@ -79,7 +79,7 @@ def validate_references(name, root, project=None):
 def describe(name, root, project=None):
     resolved = resolve(name, root, project)
     result = describe_resolved(resolved, resolved.model_hashes())
-    if inventory := ANALYZERS[name].policy.inventory:
+    if inventory := ANALYZERS[name].policy().inventory:
         result["inline_exceptions"] = inventory(resolved)
     return result
 
@@ -95,7 +95,7 @@ def scope_variables(policy):
 def describe_resolved(resolved, hashes):
     """Describe configuration without assuming a checkout is the analyzed snapshot."""
     name, policy = resolved.name, resolved.rules
-    analyzer = ANALYZERS[name].policy
+    analyzer = ANALYZERS[name].policy()
     variables = scope_variables(policy)
     result = {
         "analyzer": name,

@@ -3,8 +3,6 @@
 from dataclasses import dataclass
 from pathlib import Path
 
-from .manifest import bind
-
 
 @dataclass(frozen=True)
 class Compilation:
@@ -60,6 +58,8 @@ class Database:
 
 def acquire(ctx, result):
     """The coordinator owns exports. Workers only bind the exact bytes they parse."""
+    from .manifest import bind
+
     request = ctx.compilation
     if not request.database:
         raise ValueError("Missing planned compilation database")

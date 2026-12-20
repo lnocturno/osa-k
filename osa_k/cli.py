@@ -18,7 +18,6 @@ from osa_k.execution.worker import dispatch
 from osa_k.policy import resolution as policy
 from osa_k.project import discover, repository
 from osa_k.registry import ANALYZERS
-from osa_k.reporting.policy import text_report
 
 
 def resolve_project(args):
@@ -29,6 +28,8 @@ def resolve_project(args):
 
 
 def policy_main(argv):
+    from osa_k.reporting.policy import text_report
+
     parser = ArgumentParser(prog="osa-k policy")
     project_options(parser)
     parser.add_argument("--format", choices=("text", "json"), default="text")

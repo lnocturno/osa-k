@@ -1,9 +1,7 @@
 """Register the clang-tidy analyzer."""
 
-from osa_k.analyzers.clang_common.compilation import probe as probe_inputs, profiles
+from osa_k.analyzers.clang_common.spec import probe as probe_inputs, profiles
 from osa_k.analyzers.spec import AnalyzerSpec, PolicySpec
-from . import policy, settings
-from .exceptions import inventory
 
 
 def run(ctx, selection):
@@ -23,11 +21,18 @@ def probe(ctx, selection):
     return {"yaml": version}
 
 
+def policy_spec():
+    from . import policy, settings
+    from .exceptions import inventory
+
+    return PolicySpec(policy.SCHEMA, policy.validate, configure=settings.configure,
+                      describe=settings.describe, inventory=inventory,
+                      defaults={"check_options": [], "macro_exceptions": [], "compiler_warnings": [],
+                                "anchors": [], "external_diagnostics": [], "api_options": {}})
+
+
 SPEC = AnalyzerSpec(
     "clang-tidy", run, "compilation", override="CLANG_TIDY", profiles=profiles, python=("yaml.CSafeLoader",), probe=probe,
     selectors=("full", "scope"), includes="clang_includes",
-    policy=PolicySpec(policy.SCHEMA, policy.validate, configure=settings.configure,
-                      describe=settings.describe, inventory=inventory,
-                      defaults={"check_options": [], "macro_exceptions": [], "compiler_warnings": [],
-                                "anchors": [], "external_diagnostics": [], "api_options": {}}),
+    policy=policy_spec,
 )

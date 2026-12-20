@@ -1,11 +1,8 @@
 """Register the cppcheck analyzer."""
 
-from contextlib import ExitStack
 import re
 
 from osa_k.analyzers.spec import AnalyzerSpec, PolicySpec
-from . import inputs, policy, settings
-from .exceptions import inventory
 
 
 def check_version(output):
@@ -21,10 +18,20 @@ def run(ctx, selection):
     return execute(ctx, selection)
 
 
+def profiles(project, resolved, arguments):
+    from .inputs import build_profiles, select_profiles
+
+    _, selected = select_profiles(resolved, arguments)
+    return build_profiles(resolved.settings, selected)
+
+
 def probe(ctx, selection):
+    from contextlib import ExitStack
+
     from osa_k.runtime.process import required_tool
     from osa_k.compilation.request import acquire
     from osa_k.compilation.headers import probe_command
+    from . import inputs
     from .system_headers import batch_headers
 
     if not ctx.compilation.database:
@@ -51,11 +58,18 @@ def probe(ctx, selection):
     return {"compilers": sorted(compilers)}
 
 
+def policy_spec():
+    from . import policy, settings
+    from .exceptions import inventory
+
+    return PolicySpec(policy.SCHEMA, policy.validate, models=True, configure=settings.configure,
+                      defaults=settings.POLICY_DEFAULTS,
+                      describe=settings.describe, inventory=inventory)
+
+
 SPEC = AnalyzerSpec(
-    "cppcheck", run, "compilation", profiles=inputs.required_profiles, probe=probe,
+    "cppcheck", run, "compilation", profiles=profiles, probe=probe,
     check_version=check_version, resources=("compilers",),
     selectors=("full", "file", "profile"),
-    policy=PolicySpec(policy.SCHEMA, policy.validate, models=True, configure=settings.configure,
-                      defaults=settings.POLICY_DEFAULTS,
-                      describe=settings.describe, inventory=inventory),
+    policy=policy_spec,
 )

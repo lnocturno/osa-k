@@ -228,6 +228,9 @@ These files belong to one invocation. A project implements only the
    contexts, diagnostic classification and presentation.
 2. Declare [`AnalyzerSpec` and `PolicySpec`](../osa_k/analyzers/spec.py)
    in the package's `spec.py`. See the [CSA example](../osa_k/analyzers/csa/spec.py).
+   Load each policy and its source readers inside the `policy` factory.
+   Kbuild invokes one process per input. Registration must stay independent
+   of other analyzers' parsers, drivers and report writers.
    Register the spec in [ANALYZERS](../osa_k/registry.py). Its order determines
    `run all`. Supply the schema, validator, optional source exception inventory,
    settings and execution function. Set `family` to `source`, `compilation`

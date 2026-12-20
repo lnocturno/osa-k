@@ -177,16 +177,3 @@ def prepare_inputs(ctx, tool, result, arguments):
     result["kernel_roots"] = sorted({tree for row in selected for tree in row["kernel_roots"]})
     result["jobs"] = ctx.jobs
     return selected
-
-
-def probe(ctx, selection):
-    if ctx.compilation.database:
-        prepare_inputs(ctx, ctx.policy.name, {"failures": []}, selection)
-    return {}
-
-
-def profiles(project, resolved, arguments):
-    target = (arguments.scope or "all")
-    if target != "all" and target not in project.ops.targets:
-        raise ValueError(f"Invalid compilation scope: {target}")
-    return {target: {"target": target}}

@@ -1,7 +1,6 @@
 """Register the two Kbuild checkers with their shared execution path."""
 
-from osa_k.analyzers.spec import AnalyzerSpec
-from . import exceptions
+from osa_k.analyzers.spec import AnalyzerSpec, PolicySpec
 from .checker import check
 
 
@@ -28,8 +27,22 @@ def probe(ctx, selection):
     return info
 
 
+def sparse_policy():
+    from .exceptions import KERNEL, validate
+
+    return PolicySpec(KERNEL, validate, defaults={"kernel_exceptions": []})
+
+
+def smatch_policy():
+    from . import settings
+    from .exceptions import KERNEL, SOURCE, validate
+
+    return PolicySpec({**KERNEL, **SOURCE}, validate, models=True, describe=settings.describe,
+                      defaults={"kernel_exceptions": [], "source_exceptions": []})
+
+
 SPARSE = AnalyzerSpec("sparse", run, "kbuild", checker=check, includes="checker_includes", selectors=("full", "file"),
-                      probe=probe, resources=("KERNEL_BUILD",), policy=exceptions.SPARSE)
+                      probe=probe, resources=("KERNEL_BUILD",), policy=sparse_policy)
 SMATCH = AnalyzerSpec("smatch", run, "kbuild", checker=check, includes="checker_includes", selectors=("full", "file"),
                       probe=probe, resources=("KERNEL_BUILD", "smatch_data"),
-                      policy=exceptions.SMATCH)
+                      policy=smatch_policy)

@@ -220,7 +220,7 @@ def print_metadata(project, data, policy):
     print(f"\nScope: {configured['coverage']}")
     print("Policy:", policy["policy_file"])
     rules = sum(len(rules) for _, rules in policy_exception_sections(configured))
-    inline = "see the saved policy" if ANALYZERS[data["analyzer"]].policy.inventory else "unavailable"
+    inline = "see the saved policy" if ANALYZERS[data["analyzer"]].policy().inventory else "unavailable"
     print(f"Exceptions: {rules} configured diagnostic rules; "
           f"inline declarations: {inline} (not matched diagnostics)")
     details = model_lines(data, policy)

@@ -4,9 +4,7 @@ from itertools import pairwise
 from pathlib import Path
 import re
 
-from osa_k.analyzers.spec import PolicySpec
 from osa_k.policy.schema import validate_paths
-from . import settings
 
 KERNEL = {"kernel_exceptions": [{"header": str, "message": str, "reason": str}]}
 SOURCE = {"source_exceptions": [{"file": str, "function": str, "message": str, "reason": str}]}
@@ -26,11 +24,6 @@ def validate(path, rules, _settings, _project):
             if key in seen:
                 raise ValueError(f"{path}: duplicate {group} entry")
             seen.add(key)
-
-
-SPARSE = PolicySpec(KERNEL, validate, defaults={"kernel_exceptions": []})
-SMATCH = PolicySpec({**KERNEL, **SOURCE}, validate, models=True, describe=settings.describe,
-                    defaults={"kernel_exceptions": [], "source_exceptions": []})
 
 
 def kernel_root(root, row):
