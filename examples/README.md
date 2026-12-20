@@ -152,4 +152,6 @@ and propagates the build status. The sample needs no
 Each checker runs a separate `C=2` build of [sample.c](kbuild/src/sample.c).
 Both build logs should show a `CHECK` step, even when the second build reuses
 the first build's object file. The example leaves build products in the copy
-of `src/`. It never installs or loads the module.
+of `src/`. The example ignores its Kbuild outputs and lock so a second
+checker can use the same clean Git checkout. It never installs or loads
+the module.

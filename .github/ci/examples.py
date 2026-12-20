@@ -42,6 +42,9 @@ def check_example(name, root):
     shutil.copytree(Path("examples") / name, root)
     subprocess.run(["git", "init", "-q", root], check=True)
     subprocess.run(["git", "-C", root, "add", "."], check=True)
+    if name == "kbuild":
+        subprocess.run(["git", "-C", root, "-c", "user.name=Example", "-c", "user.email=example@example.org",
+                        "commit", "-qm", "Add example module"], check=True)
     env = {"COCCINELLE_DIR": str(root / "rules")} if name == "source" else {}
     cli("project", "validate", "--check-ops", "--root", root)
     cli("project", "probe", "--root", root, **env)
@@ -59,6 +62,11 @@ def check_example(name, root):
             print(f"| {name} | {tool} | {coverage['completed']}/{coverage['selected']} |", file=summary)
     cli("report", "pack", "--run", run, "--output", OUT / f"{name}.tar.zst")
     shutil.rmtree(run)
+    if name == "kbuild":
+        cli("report", "verify", "--run", OUT / "kbuild.tar.zst", "--require-clean-worktrees",
+            "--require-full", "--require-coverage")
+        if subprocess.check_output(["git", "-C", root, "status", "--porcelain"]):
+            raise RuntimeError("The module build left unexpected files in the example")
     if name == "source":
         negative_checks(root, project, env)
 
