@@ -8,9 +8,9 @@ if [[ $1 != upstream ]]; then
     rpm -q coccinelle
 fi
 if [[ $1 == upstream ]]; then
-    cat /opt/upstream/.local/share/osa-k/revisions "$CHECKPATCH_PATH/checkpatch-source.txt"
+    cat /opt/upstream/revisions "$CHECKPATCH_PATH/checkpatch-source.txt"
     for tool in sparse smatch spatch; do
-        test "$(command -v "$tool")" = "/opt/upstream/.local/share/osa-k/bin/$tool"
+        test "$(command -v "$tool")" = "/opt/upstream/bin/$tool"
     done
     test "$(./osa-k locate checkpatch)" = /opt/upstream/linux/scripts/checkpatch.pl
 fi

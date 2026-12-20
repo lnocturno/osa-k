@@ -23,37 +23,20 @@ RUN dnf -y --setopt=install_weak_deps=False --setopt=tsflags=nodocs install \
 ENV KERNEL_BUILD=/opt/kernel
 
 FROM native AS upstream-deps
-COPY osa_k/installer.py /opt/tools/installer.py
-WORKDIR /opt/tools
-RUN python3 - <<'PY'
-import installer
-import subprocess
-subprocess.run(["dnf", "-y", "install", "bc", "elfutils-libelf-devel", *installer.DEPS], check=True)
-PY
-RUN dnf clean all
+RUN dnf -y --setopt=install_weak_deps=False install \
+    bc elfutils-libelf-devel pkgconf-pkg-config sqlite sqlite-devel openssl-devel \
+    perl-DBD-SQLite perl-Try-Tiny autoconf automake libtool chrpath ocaml \
+    ocaml-findlib-devel ocaml-ocamldoc ocaml-menhir ocaml-num-devel ocaml-parmap-devel \
+    ocaml-stdcompat-devel ocaml-pyml-devel pcre2-devel python3-devel && dnf clean all
 RUN mkdir /opt/upstream && chown nobody /opt/upstream
 
-# Build once per scheduled run. Reuse the installer's native recipes without
-# asking it to install headers for the runner's kernel.
+# BuildKit skips the cache for this stage to sample the current upstream heads.
 FROM upstream-deps AS upstream
 USER nobody
 ENV HOME=/opt/upstream
-RUN python3 - <<'PY'
-import installer as tools
-tools.BIN.mkdir(parents=True)
-tools.BUILDS.mkdir()
-log = tools.BuildLog()
-for name in tools.URLS:
-    revision = tools.master_commit(name)
-    print(name, revision, flush=True)
-    tools.build(name, revision, 4, log)
-    # The build and test stages run under different unprivileged users.
-    tools.source_dir(name).parent.chmod(0o755)
-    with (tools.ROOT / "revisions").open("a") as out:
-        print(name, revision, file=out)
-PY
-WORKDIR /src
+RUN --mount=type=bind,source=.github/ci/build-upstream.sh,target=/build-upstream.sh \
+    bash /build-upstream.sh
 RUN --mount=type=bind,source=osa_k,target=/src/osa_k \
-    python3 -m osa_k fetch checkpatch --revision master --output /opt/upstream/linux
+    python3 -m osa_k fetch checkpatch --output /opt/upstream/linux
 ENV HOME=/tmp KERNEL_BUILD=/opt/kernel CHECKPATCH_PATH=/opt/upstream/linux/scripts \
-    PATH="/opt/upstream/.local/share/osa-k/bin:$PATH"
+    PATH="/opt/upstream/bin:$PATH"
