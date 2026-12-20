@@ -90,8 +90,20 @@ def findings(path, log, entry):
 
 
 def warning_flags(record):
-    """Match original compiler options, never an operand of another option."""
-    return {arg for arg, *_ in argument_groups(record["original"], record["file"]) if arg.startswith("-W")}
+    """Keep explicit warning controls that survive later direct overrides."""
+    flags = set()
+    for arg, *_ in argument_groups(record["original"], record["file"]):
+        if not arg.startswith("-W"):
+            continue
+        if arg.startswith("-Wno-"):
+            flags.discard("-W" + arg[5:])
+            flags.discard("-Werror=" + arg[5:])
+        else:
+            flags.discard("-Wno-" + arg[2:])
+            if arg.startswith("-Werror="):
+                flags.discard("-Wno-" + arg[8:])
+        flags.add(arg)
+    return flags
 
 
 def declare_exceptions(ctx, records):

@@ -113,6 +113,25 @@ class FindingsTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "suppression reference"):
             check_findings(dict(analyzer="clang-tidy", findings=2), data)
 
+    def test_warning_exception_uses_the_last_explicit_control(self):
+        flag = "-Wno-sign-compare"
+        rule = dict(id="clang-diagnostic-sign-compare", requires_flag=flag, reason="ABI", file="src/a.c")
+        policy = dict(load("clang-tidy"), compiler_warnings=[rule])
+        for flags, applies in (([flag, "-Wextra"], True), ([flag, "-Wsign-compare"], False),
+                               (["-Wsign-compare", flag], True), ([flag, "-Werror=sign-compare"], False),
+                               ([flag, "-Wno-error=sign-compare"], True),
+                               ([flag, "-Xassembler", "-Wsign-compare"], True)):
+            with self.subTest(flags=flags):
+                ctx = project(self.root, "clang-tidy", policy)
+                row = dict(file="/project/src/a.c", line=1, column=1, offset=0, checker=rule["id"], message="test")
+                record = dict(file=row["file"], kernel_roots=[], original=["clang", *flags],
+                              command_index=0, target="driver", kind="kernel", state="complete", findings=[row])
+                status = int(not applies)
+                self.assertEqual(finish_tidy(ctx, {}, [record]), status)
+                data = self.evidence(ctx, status)
+                self.assertEqual(data["declarations"]["compiler_warnings/0"]["eligible_actions"], int(applies))
+                self.assertEqual(data["findings"][0]["suppressed"], applies)
+
     def test_forwarded_options_neither_suppress_warnings_nor_establish_eligibility(self):
         rule = dict(id="clang-diagnostic-sign-compare", requires_flag="-W", reason="Local ABI")
         policy = dict(load("clang-tidy"), compiler_warnings=[rule, dict(rule, file="src/a.c")])

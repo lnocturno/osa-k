@@ -221,7 +221,10 @@ use the primary diagnostic path relative to the project root.
 }
 ```
 
-The warning ID and original compiler option must both match. An argument
+The warning ID and original compiler option must both match. A later
+explicit opposite option cancels the match. For example, `-Wsign-compare`
+or `-Werror=sign-compare` overrides `-Wno-sign-compare`. OSA-K does not
+expand compiler-specific option groups such as `-Wextra`. An argument
 passed to another tool, such as `-W` in `-Xassembler -W`, does not qualify.
 Omitting `file` applies the exception to every matching action. An explicit
 path must match exactly. A translation unit including a header and a macro
