@@ -70,12 +70,12 @@ to wait for any completed job. Both `project probe --analyzer coccicheck`
 and `self-test --probe` check that the host allows `pidfd_open`.
 
 Set `COCCINELLE_DIR` to a directory of
-rules or use the kernel rule tree. Select one rule with `cocci` or select
-one input file relative to the project root. Unset `cocci` before `run all`.
+rules or use the kernel rule tree. Use `--rule FILE` to select one rule. A positional path restricts
+source selection independently. Relative paths start at the project root.
 
 ```sh
 osa-k run coccicheck src/example.c
-cocci=rules/self_compare.cocci osa-k run coccicheck
+osa-k run coccicheck --rule rules/self_compare.cocci
 ```
 
 Register either or both optional `macros` and `iterators` models. Omit

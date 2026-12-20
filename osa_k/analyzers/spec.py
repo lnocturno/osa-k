@@ -70,6 +70,7 @@ class AnalyzerSpec:
     python: tuple[str, ...] = ()
     probe: Callable | None = None
     extra_probes: tuple[str, ...] = ()
+    max_jobs: int | None = None
     selectors: tuple[str, ...] = ("full",)
     coverage_units: tuple[str, ...] = ("translation_unit",)
 

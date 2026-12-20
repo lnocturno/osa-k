@@ -74,7 +74,7 @@ class RunPlan:
                 project.ops.require(name)
             rows[check.tool] = dict(family=spec.family, selection=check.selection.record(),
                                     targets=inputs.targets, operations=operations,
-                                    coverage_units=spec.coverage_units)
+                                    coverage_units=spec.coverage_units, max_jobs=spec.max_jobs)
         if self.errors:
             raise ValueError(", ".join(f"{key}: {value}" for key, value in self.errors.items()))
         return dict(schema_version=SCHEMA_VERSION, project=project.spec.name, checks=rows,

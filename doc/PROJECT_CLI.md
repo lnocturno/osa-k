@@ -9,10 +9,10 @@ a job. Use a trusted project for any command that loads ProjectOps.
 osa-k project validate [--root DIR] [--config-dir DIR] [--project NAME]
                        [--check-ops] [--format text|json]
 osa-k project plan [--root DIR] [--config-dir DIR] [--project NAME]
-                   [--analyzer TOOL]... [--scope TARGET] [--profile NAME]
+                   [--analyzer TOOL]... [--scope TARGET] [--profile NAME] [--rule FILE]
                    [--compile-commands FILE [--compile-manifest FILE]] [--format text|json]
 osa-k project probe [--root DIR] [--config-dir DIR] [--project NAME]
-                    [--analyzer TOOL]... [--scope TARGET] [--profile NAME]
+                    [--analyzer TOOL]... [--scope TARGET] [--profile NAME] [--rule FILE]
                     [--compile-commands FILE [--compile-manifest FILE]] [--format text|json]
 osa-k project verify-commands --project NAME [--scope TARGET] --compile-commands FILE
                               --compile-manifest FILE [--format text|json]
@@ -59,6 +59,7 @@ osa-k project validate --project example-library --format json
 | `ops.checked` | True when `--check-ops` checked every entry executable in a nonempty registration. |
 | `ops.deferred` | Operation names whose entry executable depends on the build environment. Empty without `--check-ops`. |
 | `targets` | All declared build targets mapped to `kernel` or `userspace`, even without an exporter. Empty if none are declared. |
+| `build_variables` | Declared environment variable names for compilation provenance. Validation never reads their values. |
 | `compile_scopes` | Accepted export scopes, starting with `all` and followed by declared target names. Empty if the project cannot export. These are build targets, separate from source selection scopes. |
 | `capabilities` | Object keyed by exactly the enabled analyzer names. Values describe driver support, independent of installed tools. |
 
@@ -71,7 +72,7 @@ Use these fields of each capability to plan a run.
 | Field | How to use it |
 | --- | --- |
 | `family` | `source` reads project files. `compilation` needs compiler actions. `kbuild` calls the module checker even when a database is supplied. |
-| `selectors` | Supported requests. `full` uses the default selection, `file` accepts a positional path, `stdin` accepts a patch via `-`, `base` and `commits` accept revisions via the corresponding options, `scope` uses `--scope`, `profile` uses `--profile`, and `rule` uses the `cocci` variable. |
+| `selectors` | Supported requests. `full` uses the default selection, `file` accepts a positional path, `stdin` accepts a patch via `-`, `base` and `commits` accept revisions via the corresponding options, `scope` uses `--scope`, `profile` uses `--profile`, and `rule` uses `--rule FILE`. |
 | `coverage_units` | Possible units of non-null `run.json` coverage. The actual unit depends on the selected input. |
 | `requirements` | Native `binary` and its `override` variable, required `executables`, `python` symbols, `resources`, ProjectOps `operations` and `operations_with_database`. |
 
@@ -92,7 +93,10 @@ profile selection as a managed run. It lists each check's selection, family,
 coverage units, operations and requested target map. `consumers` names
 the checks needing a fresh export. `export_scope` is null, one target or
 `all`. A supplied database removes the export requirement. Use a common
-selection for all named analyzers. Unset `cocci` for a full scan.
+selection for all named analyzers. Omit selectors for a full scan.
+Each check declares `max_jobs`, the maximum useful parallelism within
+the analyzer (one for Checkpatch, null for no fixed limit). The caller
+allocates a budget with `--jobs` and schedules independent checks.
 Planning resolves registrations, models and eligible inputs without
 building or launching analyzers. Use a probe to inspect available tools
 or validate supplied compiler inputs. A plan cannot prove coverage.

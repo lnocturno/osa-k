@@ -25,7 +25,6 @@ git -C "$sample" add .
 ./osa-k project validate --root "$sample" --check-ops
 ./osa-k project plan --root "$sample" --format json
 ./osa-k policy files --root "$sample"
-unset cocci
 if [ "$example" = source ]; then
     COCCINELLE_DIR="$sample/rules" ./osa-k run all --root "$sample"
 else

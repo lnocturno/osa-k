@@ -63,6 +63,30 @@ class ProjectCommands(ManagedProject):
         self.command("compile-commands", "--format", "json", "--output", self.database,
                      config=directory, status=2)
 
+    def test_plan_exposes_native_limits_and_only_explicit_rule_selection(self):
+        self.env["cocci"] = "stray.cocci"
+        config = json.loads(self.manifest.read_text())
+        config["build_variables"] = ["MODE", "CC"]
+        self.manifest.write_text(json.dumps(config))
+        forbid_execution(self.script)
+        self.assertEqual(self.result("validate")[0]["build_variables"], ["MODE", "CC"])
+        selection = ("--analyzer", "coccicheck")
+
+        def plan(*args):
+            data = json.loads(self.command("plan", "--format", "json", *args).stdout)
+            schema = json.loads((KIT / "schemas/project-plan.schema.json").read_bytes())
+            Draft202012Validator(schema).validate(data)
+            return data["checks"]
+
+        checks = plan(*selection, "--analyzer", "checkpatch")
+        self.assertEqual(checks["checkpatch"]["max_jobs"], 1)
+        self.assertIsNone(checks["coccicheck"]["max_jobs"])
+        self.assertEqual(checks["coccicheck"]["selection"], {"mode": "full"})
+        self.assertEqual(plan(*selection, "--rule", "one.cocci")["coccicheck"]["selection"],
+                         {"mode": "rule", "rule": "one.cocci"})
+        self.command("plan", "--analyzer", "checkpatch", "--rule", "one.cocci", status=2)
+        self.command("plan", *selection, "--rule", "", status=2)
+
     def test_static_validation_and_command_checks(self):
         self.enable_programs()
         called = forbid_execution(self.script)

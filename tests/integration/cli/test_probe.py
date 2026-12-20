@@ -172,14 +172,14 @@ class ProbeTest(ManagedProject):
                 print("OSA_K_COCCI_COMPLETE")
         """)
         (self.root / "test.cocci").write_text("virtual report\n@@\n@@\n...\n")
-        self.env.update(spatch="./spatch", cocci="test.cocci")
-        row = self.probe("--analyzer", "coccicheck", cwd=caller)["coccicheck"]
+        self.env.update(spatch="./spatch")
+        row = self.probe("--analyzer", "coccicheck", "--rule", "test.cocci", cwd=caller)["coccicheck"]
         binary = str(caller / "spatch")
         self.assertEqual(row["executables"]["./spatch"], binary)
         self.assertEqual(row["resources"]["builtins"], [str(self.root / "builtin.h")])
         self.assertTrue(row["observed_sha256"])
         run = self.root / "reports"
-        result = subprocess.run([sys.executable, "-B", KIT / "osa-k", "run", "coccicheck",
+        result = subprocess.run([sys.executable, "-B", KIT / "osa-k", "run", "coccicheck", "--rule", "test.cocci",
                                  "--root", self.root, "--config-dir", "settings", "--run-dir", run, "--jobs", "1"],
                                 cwd=caller, env=self.env, capture_output=True, text=True, timeout=30)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -196,9 +196,8 @@ class ProbeTest(ManagedProject):
         local.touch()
         self.env.update(cocci="rules/one.cocci", COCCINELLE_DIR="rules")
         args = ("--analyzer", "coccicheck")
-        info = self.probe(*args)["coccicheck"]["resources"]
+        info = self.probe(*args, "--rule", "rules/one.cocci")["coccicheck"]["resources"]
         self.assertEqual(info, {"rules": 1, "builtins": [str(local)]})
-        del self.env["cocci"]
         error, = self.probe(*args, status=2)["coccicheck"]["errors"]
         self.assertEqual((error["kind"], error["state"]), ("resource", "invalid"))
         self.assertIn("other.h", error["name"])

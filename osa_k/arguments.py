@@ -1,7 +1,6 @@
 """Run a native analyzer using the selected project rules."""
 
 import argparse
-import os
 from pathlib import Path
 
 from osa_k.execution.selection import Selection
@@ -21,7 +20,8 @@ def project_options(parser):
     parser.add_argument("--config-dir", help="absolute or repository-relative configuration directory")
 
 
-def compilation_options(parser):
+def analysis_options(parser):
+    parser.add_argument("--rule", help="select one Coccinelle rule path")
     parser.add_argument("--profile", help="Cppcheck profile name")
     parser.add_argument("--scope", help="compiler target for CSA or clang-tidy (default: all)")
     parser.add_argument("--compile-commands", type=Path,
@@ -48,17 +48,17 @@ def run_selection(parser, args):
         if args.tool in {"cppcheck", "coccicheck"} and files == ["all"]:
             parser.error(f"Omit 'all' to run {args.tool} without a file filter")
         mode = "files"
-    rule = os.environ.get("cocci") if args.tool in {"all", "coccicheck"} else None
-    if rule:
+    rule = args.rule
+    if rule is not None:
         mode = "rule"
-    return Selection(mode, tuple(files), base, args.profile, args.scope, rule or None)
+    return Selection(mode, tuple(files), base, args.profile, args.scope, rule)
 
 
 def parse_run(argv):
     parser = ArgumentParser(prog="osa-k run", description=__doc__)
     parser.add_argument("tool", choices=(*ANALYZERS, "all"))
     project_options(parser)
-    compilation_options(parser)
+    analysis_options(parser)
     parser.add_argument("--jobs", metavar="N", help="parallel jobs for builds and analysis")
     parser.add_argument("--run-dir", type=Path, help="create a new directory for the entire invocation")
     parser.add_argument("--require-coverage", action="store_true", help="fail if any requested analyzer skips all inputs")
@@ -72,7 +72,7 @@ def parse_run(argv):
     selection = run_selection(parser, args)
     if args.tool == "all":
         if selection != Selection():
-            parser.error("all requires a full project scan. Omit selectors and unset cocci")
+            parser.error("all requires a full project scan. Omit selectors")
     else:
         try:
             selection.validate(ANALYZERS[args.tool])

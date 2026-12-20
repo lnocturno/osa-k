@@ -14,7 +14,7 @@ def run(ctx, selection):
 
 SPEC = AnalyzerSpec(
     "checkpatch", run, "source", binary="checkpatch.pl", override="CHECKPATCH_PATH", locate=checkpatch_script,
-    executables=("perl",), extra_probes=("perl", "git"),
+    max_jobs=1, executables=("perl",), extra_probes=("perl", "git"),
     selectors=("full", "file", "stdin", "base", "commits"), coverage_units=("file", "patch"),
     policy=PolicySpec(policy.SCHEMA, policy.validate, inventory=inventory,
                       native_config=policy.checkpatch_config,

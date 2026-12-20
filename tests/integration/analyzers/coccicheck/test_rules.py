@@ -119,7 +119,7 @@ class CoccicheckRulesTest(CoccicheckCase):
 
     def test_missing_tool_rule_or_input_fails(self):
         for variables, args in (({"spatch": "missing-spatch"}, ()),
-                                ({"cocci": str(self.rules / "missing.cocci")}, ()),
+                                ({}, ("--rule", self.rules / "missing.cocci")),
                                 ({}, ("src/missing.c",))):
             with self.subTest(variables=variables, args=args):
                 result = self.run_driver(COCCI, *args,
@@ -161,13 +161,12 @@ class CoccicheckRulesTest(CoccicheckCase):
     def test_rule_findings_block_full_and_selected_runs(self):
         self.init_repository()
         self.source.write_text(self.source.read_text() + "/* Changed source. */\n")
-        env = dict(self.env, cocci=str(self.rule))
         for script, args, log in (
             (COCCI, (), "cocci_kernel.log"),
             (COCCI, ("src/core/sample.c",), "cocci_kernel.log"),
         ):
             with self.subTest(script=script, args=args):
-                result = self.run_driver(script, *args, env=env)
+                result = self.run_driver(script, *args, "--rule", self.rule)
                 self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
                 self.assertIn("fixture finding", result.stdout)
                 self.assertIn("reported findings", result.stderr)

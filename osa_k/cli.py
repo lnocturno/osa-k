@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 from osa_k import SCHEMA_VERSION, __version__
-from osa_k.arguments import ArgumentParser, compilation_options, parse_run, project_options, validate_database
+from osa_k.arguments import ArgumentParser, analysis_options, parse_run, project_options, validate_database
 from osa_k.integration.scope import Scope
 from osa_k.kernel_scripts import checkpatch_script
 from osa_k.runtime import process
@@ -173,7 +173,7 @@ def validate_project(project, args):
         "analyzers": project.spec.tools, "capabilities": capabilities,
         "ops": {"implements": list(ops.commands), "deferred": deferred,
                 "checked": bool(args.check_ops and ops.commands and not deferred)},
-        "targets": ops.targets,
+        "targets": ops.targets, "build_variables": project.spec.build_variables,
         "compile_scopes": ["all", *ops.targets] if "compile_commands" in ops.commands else [],
     }, indent=2))
     return 0
@@ -235,7 +235,7 @@ def inspect_project(parser, args, project):
     names = args.analyzer or project.spec.tools
     if len(set(names)) != len(names):
         parser.error("Choose each analyzer at most once")
-    for selector in ("scope", "profile"):
+    for selector in ("scope", "profile", "rule"):
         if getattr(args, selector) is not None and not any(selector in ANALYZERS[n].selectors for n in names):
             parser.error(f"No selected analyzer accepts --{selector}")
     validate_database(parser, args, names)
@@ -245,7 +245,7 @@ def inspect_project(parser, args, project):
 
         selections = {inspection_selection(ANALYZERS[name], args) for name in names}
         if len(selections) != 1:
-            parser.error("Select analyzers with the same scope or omit selectors and unset cocci")
+            parser.error("Select analyzers with the same scope or omit selectors")
         selection, = selections
         plan = RunPlan.prepare(project, names, selection, args.compile_commands, args.compile_manifest)
         record = plan.describe(project)
@@ -274,7 +274,7 @@ def project_command(argv):
     for action in ("plan", "probe"):
         command = actions.add_parser(action, parents=[common])
         command.add_argument("--analyzer", choices=ANALYZERS, action="append")
-        compilation_options(command)
+        analysis_options(command)
     validation = actions.add_parser("validate", parents=[common])
     validation.add_argument("--check-ops", action="store_true",
                             help="check registered command executables")

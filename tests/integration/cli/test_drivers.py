@@ -56,7 +56,7 @@ class Drivers(ManagedProject):
     def test_coccinelle(self):
         (self.root / "probe.cocci").write_bytes(b"virtual report\r\n@@\r\n@@\r\n...\r\n")
         (self.root / "builtins.h").touch()
-        self.env.update(cocci=str(self.root / "probe.cocci"), BUILD_JOBS="1", COCCINELLE_DIR=str(self.root))
+        self.env.update(BUILD_JOBS="1", cocci="does-not-exist.cocci")
         self.executable(
             "spatch",
             """
@@ -82,7 +82,7 @@ class Drivers(ManagedProject):
         )
         rules = self.root / "rules"
         rules.mkdir()
-        shutil.copy(self.env.pop("cocci"), rules)
+        shutil.copy(self.root / "probe.cocci", rules)
         self.env["COCCINELLE_DIR"] = str(rules)
         baseline = self.root / "baseline"
         self.invoke("coccicheck", "--run-dir", baseline)

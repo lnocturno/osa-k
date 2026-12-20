@@ -12,8 +12,9 @@
       "type": "object", "minProperties": 1,
       "additionalProperties": {
         "type": "object", "additionalProperties": false,
-        "required": ["family", "operations", "selection", "targets", "coverage_units"],
+        "required": ["family", "operations", "selection", "targets", "coverage_units", "max_jobs"],
         "properties": {
+          "max_jobs": {"type": ["integer", "null"], "minimum": 1},
           "family": {"enum": ["source", "compilation", "kbuild"]},
           "selection": {"type": "object", "required": ["mode"]},
           "operations": {"type": "array", "items": {"enum": ["build_context", "compile_commands", "kbuild_check"]}},

@@ -7,8 +7,8 @@ import re
 
 
 def inspection_selection(spec, args):
-    rule = os.environ.get("cocci") if "rule" in spec.selectors else None
-    return Selection("rule" if rule else "full", rule=rule or None,
+    rule = args.rule if "rule" in spec.selectors else None
+    return Selection("rule" if rule is not None else "full", rule=rule,
                      scope=args.scope if "scope" in spec.selectors and args.scope != "all" else None,
                      profile=args.profile if "profile" in spec.selectors else None)
 
