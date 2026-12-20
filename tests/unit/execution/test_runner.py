@@ -6,6 +6,7 @@ import io
 import json
 import os
 import signal
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -37,6 +38,27 @@ class EntrypointTest(unittest.TestCase):
 
 
 class ProgressTest(unittest.TestCase):
+    def test_deadline_still_applies_across_progress_updates(self):
+        command = ["tool"]
+        with (patch.object(process, "time") as clock,
+              patch.object(process, "start") as start,
+              patch.object(process, "stop") as stop,
+              patch.object(sys, "stderr", io.StringIO()) as output,
+              self.assertRaises(subprocess.TimeoutExpired) as failure):
+            clock.monotonic.return_value = 0
+            child = start.return_value.__enter__.return_value
+
+            def wait(data, *, timeout):
+                clock.monotonic.return_value += timeout
+                raise subprocess.TimeoutExpired(command, timeout)
+
+            child.communicate.side_effect = wait
+            process.run(command, timeout=45, progress="test")
+        self.assertIn("test: running", output.getvalue())
+        self.assertEqual(clock.monotonic.return_value, 45)
+        self.assertEqual(failure.exception.timeout, 45)
+        stop.assert_called_once_with(child, timeout=2)
+
     def test_terminal_progress_can_be_rendered_and_cleared(self):
         with patch.dict(os.environ, TERM="xterm"), patch("sys.stderr") as terminal:
             terminal.isatty.return_value = True

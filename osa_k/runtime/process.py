@@ -165,28 +165,39 @@ def exit_status(returncode):
     return returncode if returncode >= 0 else 128 - returncode
 
 
-def run(command, *, input=None, check=False, progress=None, cancel_timeout=2, **kwargs):
+def _communicate(process, data, indicator, timeout):
+    if not indicator.label:
+        return process.communicate(data, timeout=timeout)
+    if indicator.animated:
+        indicator.update()
+    deadline = None if timeout is None else time.monotonic() + timeout
+    while True:
+        wait = indicator.interval
+        if deadline is not None:
+            wait = min(wait, max(0, deadline - time.monotonic()))
+        try:
+            return process.communicate(data, timeout=wait)
+        except subprocess.TimeoutExpired as error:
+            if deadline is not None and time.monotonic() >= deadline:
+                error.timeout = timeout
+                raise
+            # communicate retains pending input and output across retries.
+            data = None
+            indicator.update()
+
+
+def run(command, *, input=None, check=False, progress=None, timeout=None, cancel_timeout=2, **kwargs):
     if input is not None:
         kwargs["stdin"] = subprocess.PIPE
-    process = start(command, **kwargs)
     indicator = Progress(progress, quiet=kwargs.get("stdout") is not None
                          and kwargs.get("stderr") is not None)
-    try:
-        if indicator.animated:
-            indicator.update()
-        while True:
-            try:
-                stdout, stderr = process.communicate(
-                    input, timeout=indicator.interval if progress else None)
-                break
-            except subprocess.TimeoutExpired:
-                # communicate retains pending input and output across retries.
-                input = None
-                indicator.update()
-    except BaseException:
-        indicator.clear()
-        stop(process, timeout=cancel_timeout)
-        raise
+    with start(command, **kwargs) as process:
+        try:
+            stdout, stderr = _communicate(process, input, indicator, timeout)
+        except BaseException:
+            indicator.clear()
+            stop(process, timeout=cancel_timeout)
+            raise
     result = subprocess.CompletedProcess(command, exit_status(process.returncode), stdout, stderr)
     indicator.finish(result.returncode)
     if check:
