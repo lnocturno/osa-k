@@ -325,10 +325,6 @@ COMMANDS = {
     "locate": "Locate the selected Checkpatch script",
     "self-test": "Run the autonomous checkout tests",
     "setup": "Link this checkout in ~/.local/bin",
-    "install": "Install or update native tools on Fedora",
-    "rebuild": "Rebuild native tools on Fedora",
-    "status": "Show installed native tools",
-    "check-updates": "Check upstream versions",
 }
 
 
@@ -392,9 +388,6 @@ def dispatch_command(argv):
     }
     if action in handlers:
         return handlers[action](args)
-    if action in {"install", "status", "rebuild", "check-updates"}:
-        from osa_k import installer
-        return installer.main(argv)
 
     parser = ArgumentParser(prog=f"osa-k {action}", description=COMMANDS[action])
     if action == "self-test":

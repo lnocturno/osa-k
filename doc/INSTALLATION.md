@@ -51,33 +51,21 @@ checks that need build context. It never builds the project. OSA-K can
 [obtain compiler commands](PROJECT_OPS.md) during a run or accept a
 [supplied database](PROJECT_CLI.md#share-one-export-across-jobs).
 
-## Maintain the native tools on Fedora
+## Recommended sources
 
-Install Clang and clang-tidy separately if your project uses them.
-Use the account that will run the tools. You can copy
-[`osa_k/installer.py`](../osa_k/installer.py) alone to a Fedora host and run
-`python3 installer.py status --details` or `python3 installer.py install`.
-Only DNF needs sudo. From the checkout, the same operations are available through the CLI.
+Track the tip of each branch when preparing a fresh environment. The host
+or CI image owner chooses how to install and update tools. Compatible
+distribution packages and pinned builds also work.
 
-```sh
-./osa-k status --details
-./osa-k check-updates
-./osa-k install
-./osa-k rebuild --jobs 4
-```
+| Analyzer | Repository | Branch |
+| --- | --- | --- |
+| Checkpatch | [torvalds/linux](https://github.com/torvalds/linux) | `master` |
+| Coccinelle (`spatch`) | [coccinelle/coccinelle](https://github.com/coccinelle/coccinelle) | `master` |
+| CSA and clang-tidy | [llvm/llvm-project](https://github.com/llvm/llvm-project) | `main` |
+| Cppcheck | [cppcheck-opensource/cppcheck](https://github.com/cppcheck-opensource/cppcheck) | `main` |
+| Sparse | [bvanassche/sparse](https://github.com/bvanassche/sparse) | `master` |
+| Smatch | [error27/smatch](https://github.com/error27/smatch) | `master` |
 
-`install` installs dependencies and updates tools. It builds Smatch,
-Bart Van Assche's Sparse and Coccinelle from their upstream master branches,
-requests Cppcheck 2.22 or newer from Fedora and selects Checkpatch
-from the running kernel's installed tree. If the enabled repositories cannot
-supply this version, DNF stops the installation. The installer skips
-source builds already at the current revision.
-`rebuild` forces fresh builds. `check-updates` can refresh DNF metadata.
-
-The installer stores builds, logs and active links under
-`~/.local/share/osa-k`. It leaves shell startup files alone.
-For direct use in the current shell, run
-
-```sh
-export PATH="$HOME/.local/share/osa-k/bin:$PATH"
-```
+Use [`osa-k fetch checkpatch`](ANALYZERS.md#checkpatch) to prepare a
+standalone snapshot. Select the Kbuild tree and Coccinelle rules separately
+for your project. Running an analyzer never updates its installation.

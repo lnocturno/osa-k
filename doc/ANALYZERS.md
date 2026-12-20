@@ -20,8 +20,8 @@ to search for a release other than the running kernel.
 ### Checkpatch
 
 Install Git, Perl and the Linux Checkpatch scripts. Set `CHECKPATCH_PATH`
-to the directory containing `checkpatch.pl` if needed. The installer link
-is also eligible for the running kernel. `osa-k locate checkpatch` prints
+to the directory containing `checkpatch.pl` if needed.
+`osa-k locate checkpatch` prints
 the selected executable or exits 3 if unavailable.
 
 ```sh

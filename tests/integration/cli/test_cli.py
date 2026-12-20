@@ -62,7 +62,7 @@ class SourceCheckoutTest(unittest.TestCase):
                        for entry in ((KIT / "osa-k",), ("-m", "osa_k"))]
             self.assertEqual(*outputs)
             if option == "--help":
-                for command in ("project", "run", "policy", "self-test", "setup", "install"):
+                for command in ("project", "run", "policy", "self-test", "setup", "fetch", "locate"):
                     self.assertIn(command, outputs[0])
                 self.assertNotIn("_driver", outputs[0])
                 self.assertNotIn("_check", outputs[0])
@@ -72,7 +72,7 @@ class SourceCheckoutTest(unittest.TestCase):
             ("--ver",), ("run", "all", "--verb"), ("project", "validate", "--check-o"),
             ("report", "verify", "--run", ".", "--require-fu"), ("policy", "show", "--for=json"),
             ("fetch", "checkpatch", "--output", ".", "--rev", "master"),
-            ("self-test", "--hel"), ("status", "--det"),
+            ("self-test", "--hel"),
         )
         for args in cases:
             with self.subTest(args=args):

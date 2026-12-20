@@ -32,7 +32,6 @@ project commands or sharing reports.
 - [Execution](osa_k/execution/) plans work and coordinates workers.
   [Runtime](osa_k/runtime/) manages processes and their environment.
   Follow [one check](doc/ARCHITECTURE.md#follow-one-check) across packages.
-- Keep the [Fedora installer](osa_k/installer.py) runnable on its own.
 
 ## Change and check the contract
 

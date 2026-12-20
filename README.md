@@ -159,7 +159,7 @@ profile and grouping repeated Cppcheck diagnostics.
 | Connect a repository | [Project configuration](doc/PROJECT_INTEGRATION.md), [ProjectOps](doc/PROJECT_OPS.md) |
 | Share a reproducer | [Trusted inputs and report contents](SECURITY.md) |
 | Automate independent checks | [Project CLI and JSON contracts](doc/PROJECT_CLI.md) |
-| Install and run analyzers | [Requirements and installation](doc/INSTALLATION.md), [driver options](doc/ANALYZERS.md) |
+| Install and run analyzers | [Requirements](doc/INSTALLATION.md), [recommended sources](doc/INSTALLATION.md#recommended-sources), [driver options](doc/ANALYZERS.md) |
 | Control build cost | [Parallel jobs](doc/ANALYZERS.md#limit-parallel-jobs), [compiler command reuse](doc/ANALYZERS.md#share-compiler-commands) |
 | Review quality and scope | [Reports](doc/REPORTS.md), [coverage](doc/COVERAGE.md), [exceptions](doc/EXCEPTIONS.md), [audit and comparison](doc/AUDIT.md) |
 | Develop OSA-K | [Contributing and tests](CONTRIBUTING.md), [architecture and extension points](doc/ARCHITECTURE.md), [agent instructions](AGENTS.md) |

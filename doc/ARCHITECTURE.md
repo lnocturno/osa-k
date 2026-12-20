@@ -30,8 +30,6 @@ osa-k run
 The [checkout script](../osa-k) and [module entry point](../osa_k/__main__.py)
 call the same [CLI](../osa_k/cli.py). The `setup` command links the checkout
 script into `~/.local/bin`.
-The [Fedora installer](../osa_k/installer.py) uses only the standard library
-and can run as a separate script. The CLI loads it on demand.
 All analyzers enter through `osa-k run` and load the configured project.
 Every run owns one [invocation](../osa_k/reporting/invocation.py). It reserves
 a new directory and binds the plan to each member. The offline reader checks

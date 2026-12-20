@@ -12,10 +12,6 @@ def script_path(env, name):
                   Path("/usr/src/kernels") / release / "scripts" / name]
     if kernel := env.get("KERNEL_BUILD"):
         candidates.insert(0, Path(kernel) / "scripts" / name)
-    if release == os.uname().release and name == "checkpatch.pl":
-        managed = Path.home() / ".local/share/osa-k/bin/checkpatch.pl"
-        if managed.is_symlink() and release in managed.resolve().parts:
-            candidates.append(managed.resolve())
     for path in candidates:
         if name == "checkpatch.pl":
             if path.is_file() and os.access(path, os.X_OK):
