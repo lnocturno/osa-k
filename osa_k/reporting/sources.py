@@ -24,6 +24,7 @@ class SourceInventory:
     inline_exceptions: list[dict] | None = None
     coccinelle: dict | None = None
     compilations: list[dict] = field(default_factory=list)
+    required_sources: dict[str, list[str]] = field(default_factory=dict)
     configured: dict[str | None, set] = field(default_factory=dict)
     action_paths: dict[tuple, Path] = field(default_factory=dict)
 

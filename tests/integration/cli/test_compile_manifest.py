@@ -13,7 +13,7 @@ from osa_k.project import discover
 from osa_k.reporting.audit import audit
 from osa_k.reporting.archive import pack
 from osa_k.reporting.invocation import read_invocation, saved_report
-from tests.fixtures.managed import ManagedProject
+from tests.fixtures.managed import ManagedProject, reindex
 from tests.fixtures.project import KIT, profile
 from tests.requirements import requires_cppcheck
 
@@ -126,6 +126,68 @@ int main(void) { return 0; }
         (self.root / "context.py").write_text(f"print({json.dumps(context)!r})\n")
         manifest.write_text(json.dumps(data))
 
+    def probe(self, tool, *args, status=0):
+        result = subprocess.run(
+            [sys.executable, "-B", KIT / "osa-k", "project", "probe", "--root", self.root,
+             "--config-dir", "settings", "--analyzer", tool, *args],
+            env=self.env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=30)
+        self.assertEqual(result.returncode, status, result.stdout)
+        return result.stdout
+
+    def test_single_target_with_required_sources_needs_a_manifest_for_full_scans(self):
+        self.require_driver(["src/unit.c"])
+        project = self.root / "settings/project.json"
+        data = json.loads(project.read_bytes())
+        del data["targets"]["programs"]
+        project.write_text(json.dumps(data))
+        bare = ("--compile-commands", self.database)
+        for operation in (self.probe, self.invoke):
+            with self.subTest(operation=operation.__name__):
+                output = operation("csa", *bare, status=2)
+                self.assertIn("Required sources need --compile-manifest", output)
+        self.executable("clang", 'import sys; assert sys.argv[1:] == ["--version"]; print("fixture 1")')
+        self.probe("csa", *bare, "--scope", "driver")
+        self.assertFalse((self.root / "calls").exists())
+
+    def test_required_alias_is_resolved_once_at_export(self):
+        alias = self.root / "src/alias.c"
+        alias.symlink_to("unit.c")
+        self.require_driver(["src/alias.c"])
+        self.script.write_text(EXPORTER.replace("src/unit.c", "src/alias.c"))
+        export = self.export()
+        self.assertEqual(export["producer"]["required_sources"], {"driver": ["src/unit.c"]})
+        alias.unlink()
+        self.assertEqual(verify_commands(self.database, self.manifest, "sample", "all"), export)
+        alias.symlink_to("unit.c")
+        self.require_driver(["src/unit.c", "src/alias.c"])
+        with self.assertRaises(subprocess.CalledProcessError) as failed:
+            self.export()
+        self.assertIn(b"Duplicate required source for driver", failed.exception.stderr)
+
+    @requires_cppcheck("gcc")
+    def test_probe_requires_selected_sources_in_the_right_target(self):
+        self.require_driver(["src/unit.c"])
+        other = self.root / "src/core/other.c"
+        other.parent.mkdir()
+        other.write_text("int other;")
+        self.script.write_text(EXPORTER.replace("commands = [dict(target=t, entry=row)", """
+    rows.append(dict(directory=str(Path.cwd()), file="src/core/other.c",
+                     arguments=["cc", "-D__KERNEL__", "-c", "src/core/other.c"]))
+    targets.append("driver")
+    commands = [dict(target=t, entry=row)"""))
+        config = json.loads(self.config.read_bytes())
+        config["omitted_system_headers"] = []
+        config["profiles"][0]["roots"] = ["src/core"]
+        self.config.write_text(json.dumps(config))
+        self.export()
+        message = "Missing required sources for driver: src/unit.c"
+        self.assertIn(message, self.probe("cppcheck", *self.args, status=2))
+        self.assertIn(message, self.invoke("cppcheck", *self.args, status=2))
+        self.probe("cppcheck", *self.args, "--profile", "program")
+        config["profiles"][0]["roots"] = ["src"]
+        self.config.write_text(json.dumps(config))
+        self.probe("cppcheck", *self.args)
+
     @unittest.skipUnless(shutil.which("clang-tidy"), "clang-tidy absent")
     def test_independent_inventory_survives_transport_and_offline_verification(self):
         self.require_driver(["src/unit.c"])
@@ -149,6 +211,21 @@ int main(void) { return 0; }
         manifest.write_text(json.dumps(export))
         with self.assertRaisesRegex(ValueError, "binding"):
             read_invocation(moved)
+
+    @unittest.skipUnless(shutil.which("clang-tidy"), "clang-tidy absent")
+    def test_report_inventory_must_match_the_unmodified_export(self):
+        self.require_driver(["src/unit.c"])
+        self.export()
+        run = self.logs / "full"
+        self.invoke("clang-tidy", *self.args, "--run-dir", run)
+        directory = run / "reports/clang-tidy"
+        report = directory / "run.json"
+        data = json.loads(report.read_bytes())
+        data["project_info"]["required_sources"] = {"driver": []}
+        report.write_text(json.dumps(data))
+        reindex(directory)
+        with self.assertRaisesRegex(ValueError, "Compilation producer and analysis checkout disagree"):
+            read_invocation(run)
 
     def test_build_omission_in_one_target_fails_before_publication(self):
         self.require_driver(["src/unit.c"])
@@ -350,7 +427,7 @@ int main(void) { return 0; }
     def test_target_specific_manifest_cannot_supply_a_different_target(self):
         self.export("driver")
         project = discover(self.root, config_dir="settings")
-        commands = bind(project, self.database, manifest=self.manifest, scope="driver")
+        commands, _ = bind(project, self.database, manifest=self.manifest, scope="driver")
         self.assertEqual([cmd.target for cmd in commands], ["driver", "driver"])
         for scope in ("programs", "all"):
             with self.assertRaisesRegex(ValueError, "cannot supply"):

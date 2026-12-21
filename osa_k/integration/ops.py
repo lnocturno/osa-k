@@ -69,7 +69,8 @@ class ProjectOps:
             fields.add("required_sources")
         if not isinstance(result, dict) or set(result) != fields:
             raise ValueError(f"ProjectOps.build_context requires {sorted(fields)}")
-        validate_sources(result.get("required_sources", {}), targets)
+        if targets:
+            result["required_sources"] = validate_sources(result["required_sources"], targets, root=self.root)
         env = result.get("environment")
         if (not string_map(env) or not string_map(result.get("metadata"))
                 or any(not k.isidentifier() or k.startswith("OSA_K_") or "\0" in v

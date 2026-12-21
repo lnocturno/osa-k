@@ -27,7 +27,8 @@ def analysis_options(parser):
     parser.add_argument("--compile-commands", type=Path,
                         help="reuse a configured compilation database for Clang and Cppcheck")
     parser.add_argument("--compile-manifest", type=Path, metavar="FILE",
-                        help="JSON from project compile-commands, required with a supplied database for multiple targets")
+                        help="export JSON required with a supplied database for multiple targets "
+                             "or a full scan with required build sources")
 
 
 def run_selection(parser, args):

@@ -175,4 +175,5 @@ def bind(project, path, *, manifest=None, scope="all", evidence=None):
         evidence[f"command_targets/{key}"] = target_digest(labels)
         if result is not None:
             evidence[f"binding/{key}"] = result["binding_sha256"]
-    return [replace(cmd, target=name) for cmd, name in zip(commands, labels, strict=True)]
+    bound = [replace(cmd, target=name) for cmd, name in zip(commands, labels, strict=True)]
+    return bound, result["producer"]["required_sources"] if result is not None else {}

@@ -5,6 +5,7 @@ import subprocess
 
 from osa_k import SCHEMA_VERSION
 from osa_k.compilation.request import Compilation
+from osa_k.integration.coverage import source_targets
 from osa_k.policy import resolution as policy
 from osa_k.registry import ANALYZERS
 from .selection import Selection
@@ -28,8 +29,11 @@ class CheckPlan:
         resolved = policy.resolve(name, root, project, target=selection.scope)
         select = ANALYZERS[name].profiles
         profiles = select(project, resolved, selection) if select else {}
-        if profiles and database and len(project.ops.targets) > 1 and not manifest:
-            raise ValueError("Multiple build targets require --compile-manifest with --compile-commands")
+        if profiles and database and not manifest:
+            if len(project.ops.targets) > 1:
+                raise ValueError("Multiple build targets require --compile-manifest with --compile-commands")
+            if selection.record() == {"mode": "full"} and source_targets(project.ops.commands):
+                raise ValueError("Required sources need --compile-manifest with --compile-commands")
         return cls(resolved, resolved.model_hashes(), selection,
                    Compilation.select(profiles, database, manifest))
 
