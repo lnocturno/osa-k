@@ -43,7 +43,7 @@ def policy_spec():
     from .exceptions import inventory
 
     return PolicySpec(policy.SCHEMA, policy.validate, models=True, configure=settings.configure,
-                      defaults={"source_macros": []},
+                      defaults={"source_macros": [], "skip_non_report_rules": True},
                       describe=settings.describe, inventory=inventory)
 
 

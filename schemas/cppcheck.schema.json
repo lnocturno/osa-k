@@ -6,10 +6,7 @@
   "required": [
     "scope",
     "coverage",
-    "enabled",
-    "inconclusive",
-    "check_level",
-    "enable_unused_functions_in_full_project",
+    "unused_function",
     "profiles"
   ],
   "properties": {
@@ -42,20 +39,44 @@
         ]
       },
       "minItems": 1,
-      "uniqueItems": true
+      "uniqueItems": true,
+      "default": [
+        "warning",
+        "performance",
+        "portability",
+        "style",
+        "information",
+        "missingInclude"
+      ]
     },
     "inconclusive": {
-      "type": "boolean"
+      "type": "boolean",
+      "default": true
     },
     "check_level": {
       "enum": [
         "reduced",
         "normal",
         "exhaustive"
-      ]
+      ],
+      "default": "exhaustive"
     },
-    "enable_unused_functions_in_full_project": {
-      "type": "boolean"
+    "unused_function": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "reason"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "reason": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      }
     },
     "advisories": {
       "type": "array",

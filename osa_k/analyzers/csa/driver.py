@@ -75,10 +75,13 @@ def prepare(ctx, directory, result):
             stderr=stream,
         ).returncode
     enabled = set((directory / "checkers.log").read_text().splitlines())
-    if status or "unix.Malloc" not in enabled:
+    missing = [family for family in policy["checkers"]
+               if not any(name == family or name.startswith(family + ".") for name in enabled)]
+    if status or missing or "unix.Malloc" not in enabled:
         raise ValueError("CSA checker configuration is unavailable; see checkers.log")
     result["self_test"] = self_test(ctx, directory, clang, options)
     result["checkers"] = policy["checkers"]
+    result["enabled_checkers"] = sorted(name for name in enabled if "." in name and " " not in name)
 
     def worker(index, entry, stop):
         return check(ctx, index, entry, directory / "inputs", clang, options, stop)

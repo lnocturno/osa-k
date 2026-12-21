@@ -92,10 +92,8 @@ def prepare_command(ctx, plan, inputs, build, result, headers, compiler):
     if plan.include:
         args.append(f"--include={plan.include}")
     enabled = ",".join(policy["enabled"])
-    if "missingInclude" not in policy["enabled"]:
-        enabled += ",missingInclude"
     if (result.get("batch", 1) == 1 and (not plan.target or plan.target.suffix == ".h")
-            and policy["enable_unused_functions_in_full_project"]):
+            and policy["unused_function"]["enabled"]):
         enabled += ",unusedFunction"
     if policy["inconclusive"]:
         args.append("--inconclusive")

@@ -338,7 +338,7 @@ class PolicyTest(unittest.TestCase):
         path.write_text(json.dumps(data))
         config = self.policies / "clang-tidy/config.json"
         values = json.loads(config.read_text())
-        keep = {key: values[key] for key in ("scope", "checks", "coverage")}
+        keep = {key: values[key] for key in ("scope", "coverage")}
         config.write_text(json.dumps(keep))
         resolved = policies.resolve("clang-tidy", self.root)
         rules = resolved.rules
