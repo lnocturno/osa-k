@@ -28,7 +28,7 @@ def main():
     if status.returncode or record["state"] != "ready" or record["errors"]:
         sys.exit(f"Checkout probe failed: {record['errors']}")
     path = OUT / "result.json"
-    status = subprocess.run(["./osa-k", "self-test", "--result-file", path])
+    status = subprocess.run(["make", "test", f"RESULT_FILE={path}"])
     data = read(path, "self-test")
     print(json.dumps(data, indent=2))
     (OUT / "summary.md").write_text(

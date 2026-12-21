@@ -45,7 +45,7 @@ jobs:
           "$(go env GOPATH)/bin/actionlint"
           shellcheck .github/ci/*.sh
 
-  self-test:
+  test:
     strategy:
       fail-fast: false
       matrix:
