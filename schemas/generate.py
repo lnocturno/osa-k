@@ -84,6 +84,8 @@ def config_schema(name, spec):
         profiles["items"]["properties"]["name"] = {"type": "string", "pattern": f"^{IDENTIFIER}$"}
         profiles["minItems"] = 1
         profiles["items"]["properties"]["roots"].update(minItems=1, uniqueItems=True)
+        profiles["items"]["properties"]["call_context"].update(
+            uniqueItems=True, items={"type": "string", "pattern": r"^(?!/)(?!.*(?:^|/)\.{1,2}/)(?!.*//)[^*?\[\]]+\.c$"})
         profiles["items"]["properties"]["build"] = profile_build()
         profiles["items"]["required"].append("build")
         with_defaults(profiles["items"], PROFILE_DEFAULTS)

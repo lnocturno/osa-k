@@ -106,7 +106,11 @@ def read_xml(data):
                     or not location.get("column", "0").isdecimal()):
                 raise ValueError("Invalid Cppcheck location")
             locations.append(location.attrib)
-        rows.append(dict(node.attrib, locations=locations))
+        row = dict(node.attrib, locations=locations)
+        if row["id"] == "unusedFunction":
+            symbols = node.findall("symbol")
+            row["symbol"] = symbols[0].text if len(symbols) == 1 else None
+        rows.append(row)
     return rows
 
 

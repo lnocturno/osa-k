@@ -10,7 +10,7 @@ POLICY_DEFAULTS = {
     "advisories": [], "callback_patterns": [], "omitted_system_headers": [],
     "unmatched_inline_advice": {"enabled": False, "reason": "Unmatched suppressions remain blocking."},
 }
-PROFILE_DEFAULTS = {"shared_headers": []}
+PROFILE_DEFAULTS = {"shared_headers": [], "call_context": []}
 BUILD_DEFAULTS = {"source_macros": [], "include_dirs": [], "undefines": []}
 FORCED_INCLUDE = {"model": str, "when_exists": str}
 

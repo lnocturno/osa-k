@@ -45,6 +45,8 @@ def assess_run(result, inventory=None):
             advisory[item["severity"], item["id"]] += item.get("advisory", 0)
         for identifier, explanations in row.get("dependency_reasons", {}).items():
             reasons.setdefault(identifier, set()).update(explanations)
+        if reason := row.get("call_context_reason"):
+            reasons.setdefault("unusedFunction", set()).add(reason)
         for rule in row.get("advisory_rules", []):
             reasons.setdefault(rule["id"], set()).add(rule["reason"])
     result["findings"] = sum(row.get("findings", 0) for row in runs)

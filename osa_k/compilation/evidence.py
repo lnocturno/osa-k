@@ -55,6 +55,9 @@ def check_export(export, run, sources, policy):
         if (not row["verified"] or row["total"] != total or row["database"] != key
                 or any(labels[i] != row["target"] for i in row["selected"] + row["excluded"])):
             raise ValueError("Command indices disagree with the compilation export")
+        if "call_context" in row:
+            from osa_k.analyzers.cppcheck.call_evidence import check_actions
+            check_actions(row, rules, export)
         expected = {"selected": [], "excluded": []}
         for index, name in enumerate(export["sources"]):
             if labels[index] != row["target"]:

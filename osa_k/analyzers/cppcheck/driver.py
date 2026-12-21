@@ -6,6 +6,7 @@ import subprocess
 import sys
 from osa_k.compilation.request import acquire
 
+from . import call_context
 from .adaptation import plan
 from .diagnostics import declaration
 from .exceptions import inventory, validate_ids
@@ -95,7 +96,7 @@ def plan_profiles(ctx, selections, databases, result, infer_profile):
             include = build.get("forced_include")
             header = (ctx.root / include["path"]
                       if include and (ctx.root / include["when_exists"]).is_file() else None)
-            pending.append(ProfilePlan(name, settings["roots"], target, header, planned))
+            pending.append(ProfilePlan(name, settings["roots"], settings["call_context"], target, header, planned))
         except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as error:
             row.update(state="failed", status=2, failures=[str(error)])
 
@@ -113,6 +114,7 @@ def run_profiles(ctx, selections, databases, log, checkers, result, *, infer_pro
         return
     for profile in pending:
         run_profile(ctx, profile, log, checkers)
+        call_context.analyze(ctx, profile, databases[profile.name], result)
 
 
 def publish(ctx, data):

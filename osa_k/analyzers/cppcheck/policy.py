@@ -24,7 +24,7 @@ SCHEMA = {
                                 "headers": [str], "reason": str}],
     "unmatched_inline_advice": {"enabled": bool, "reason": str},
     "profiles": [{
-        "name": str, "roots": [str], "shared_headers": [str],
+        "name": str, "roots": [str], "shared_headers": [str], "call_context": [str],
     }],
 }
 
@@ -44,6 +44,18 @@ def validate_roots(path, row, scope, target, roots):
         roots[target].append(root)
 
 
+def validate_context(path, policy, names):
+    if names and not policy["enable_unused_functions_in_full_project"]:
+        raise ValueError(f"{path}: call_context requires unusedFunction")
+    validate_paths(path, names)
+    if len(set(names)) != len(names):
+        raise ValueError(f"{path}: duplicate call_context source")
+    for name in names:
+        if (Path(name).suffix != ".c" or any(c in name for c in "*?[]")
+                or any(Path(name).is_relative_to(root) for root in policy["source_roots"])):
+            raise ValueError(f"{path}: expected an exact call_context C file outside source roots: {name}")
+
+
 def validate_profiles(path, policy, profiles, targets):
     if not profiles:
         raise ValueError(f"{path}: expected at least one profile")
@@ -61,6 +73,7 @@ def validate_profiles(path, policy, profiles, targets):
         build["kind"] = targets[target]
         build.setdefault("source_inventory", "tracked" if build["kind"] == "userspace" else "target")
         validate_roots(path, row, policy["source_roots"], target, roots)
+        validate_context(path, policy, row["call_context"])
 
 
 def validate_header(path, header):

@@ -29,6 +29,27 @@
       "additionalProperties": {
         "type": "object",
         "required": ["scope", "reason", "rule"],
+        "if": {"properties": {"scope": {"const": "call_context"}}},
+        "then": {
+          "required": ["profile", "target", "file", "line", "column", "symbol", "calls"],
+          "properties": {
+            "rule": {"const": "unusedFunction"},
+            "calls": {
+              "type": "array", "minItems": 1,
+              "items": {
+                "type": "object",
+                "required": ["index", "source", "caller", "line", "column"],
+                "properties": {
+                  "index": {"type": "integer", "minimum": 0},
+                  "source": {"type": "string", "minLength": 1},
+                  "caller": {"type": "string", "minLength": 1},
+                  "line": {"type": "integer", "minimum": 1},
+                  "column": {"type": "integer", "minimum": 1}
+                }
+              }
+            }
+          }
+        },
         "properties": {
           "scope": {"type": "string", "minLength": 1},
           "eligible_actions": {"type": "integer", "minimum": 0},

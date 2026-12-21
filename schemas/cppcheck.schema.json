@@ -297,6 +297,15 @@
             },
             "default": []
           },
+          "call_context": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^(?!/)(?!.*(?:^|/)\\.{1,2}/)(?!.*//)[^*?\\[\\]]+\\.c$"
+            },
+            "uniqueItems": true,
+            "default": []
+          },
           "build": {
             "type": "object",
             "additionalProperties": false,

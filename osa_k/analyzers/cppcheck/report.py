@@ -211,6 +211,12 @@ def report(ctx, result, totals):
             *(f"  {item['profile']} ({item['target']}): {len(item['completed'])}/{len(item['selected'])} "
               f"commands, {len(item['sources'])} selected files" for item in commands),
         ]
+        for item in commands:
+            if context := item.get("call_context"):
+                coverage_lines.append(
+                    f"  {item['profile']} call context (separate from coverage): "
+                    f"{len(context['completed'])}/{len(context['selected'])} commands, "
+                    f"{len(context['missing'])} missing files")
     lines = finding_summary(result, totals)
     active, verbose_advice = native_diagnostics(ctx, result)
     lines.append(ctx.reports.report_section("Active diagnostics", active))

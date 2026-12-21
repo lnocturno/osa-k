@@ -16,6 +16,11 @@ class Profile:
     skipped: str = ""
 
 
+def checks_unused(policy, target, batch=1):
+    return (batch == 1 and (not target or target.suffix == ".h")
+            and policy["enable_unused_functions_in_full_project"])
+
+
 def build_profiles(settings, selections):
     return {item.name: settings["profiles"][item.name] for item in selections if not item.skipped}
 

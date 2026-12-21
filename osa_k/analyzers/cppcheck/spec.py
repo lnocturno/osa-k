@@ -31,7 +31,7 @@ def probe(ctx, selection):
     from osa_k.runtime.process import required_tool
     from osa_k.compilation.request import acquire
     from osa_k.compilation.headers import probe_command
-    from . import inputs
+    from . import call_context, gcc_graph, inputs
     from .system_headers import batch_headers
 
     if not ctx.compilation.database:
@@ -49,6 +49,11 @@ def probe(ctx, selection):
         db = databases[profile.name]
         groups, _, _ = inputs.batches(ctx, policies[profile.name], None, db.commands, profile.sources,
                                       verified=db.verified, database=db.scope, infer_profile=False)
+        names = policies[profile.name]["call_context"]
+        if names and inputs.checks_unused(ctx.rules, profile.target):
+            for entry in call_context.select(ctx, profile.name, names, db, {}):
+                entry.validate()
+                compilers.add(required_tool(gcc_graph.arguments(entry)[0], directory=entry.directory))
         for group in groups:
             for entry in group:
                 name = probe_command(entry)[0]

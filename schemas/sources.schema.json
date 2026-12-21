@@ -76,6 +76,7 @@
             "required": ["profile", "target", "database", "verified", "total", "selected", "completed",
                          "excluded", "sources", "policy_excluded", "missing", "other_targets"],
             "properties": {
+              "call_context": {"$ref": "#/$defs/call_context"},
               "profile": {"type": ["string", "null"], "minLength": 1},
               "target": {"type": ["string", "null"], "minLength": 1},
               "database": {"type": "string", "minLength": 1},
@@ -125,6 +126,38 @@
     }
   },
   "$defs": {
+    "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "call_context": {
+      "type": "object",
+      "required": ["root", "directory", "selected", "completed", "missing", "options", "aliases", "actions"],
+      "properties": {
+        "root": {"type": "string", "pattern": "^/"},
+        "directory": {"type": "string", "pattern": "^cppcheck-[a-z0-9_-]+$"},
+        "selected": {"$ref": "#/$defs/indices"},
+        "completed": {"$ref": "#/$defs/indices"},
+        "missing": {"$ref": "#/$defs/files"},
+        "options": {"type": "array", "items": {"type": "string"}},
+        "aliases": {"type": "object", "additionalProperties": {"type": "string"}},
+        "xml_sha256": {"$ref": "#/$defs/digest"},
+        "actions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["index", "source", "directory", "arguments"],
+            "properties": {
+              "index": {"type": "integer", "minimum": 0},
+              "source": {"type": "string", "minLength": 1},
+              "directory": {"type": "string", "pattern": "^/"},
+              "arguments": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+              "compiler": {"type": "string", "minLength": 1},
+              "original_sha256": {"$ref": "#/$defs/digest"},
+              "probe_sha256": {"$ref": "#/$defs/digest"},
+              "graph_sha256": {"$ref": "#/$defs/digest"}
+            }
+          }
+        }
+      }
+    },
     "indices": {
       "type": "array", "uniqueItems": true, "items": {"type": "integer", "minimum": 0}
     },

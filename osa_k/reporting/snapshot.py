@@ -229,6 +229,9 @@ def snapshot(directory, analyzer, *, run, require_coverage=False):
     """Check one saved run or the coordinator's pending terminal record."""
     try:
         data = validate_snapshot(read_run(directory, analyzer, run))
+        if analyzer == "cppcheck":
+            from osa_k.analyzers.cppcheck.call_evidence import verify_context
+            verify_context(directory, *data)
         if require_coverage and (run["outcome"] == "skipped" or not run["coverage"]):
             raise ValueError(f"{run['analyzer']}: positive coverage required, no inputs checked")
         return data

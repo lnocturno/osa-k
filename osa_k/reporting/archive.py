@@ -17,6 +17,10 @@ CATALOG = ".osa-k-pack.json"
 
 def public(name):
     parts = PurePosixPath(name).parts
+    if parts[:3] == ("reports", "cppcheck", "artifacts"):
+        return (parts[3:] == ("context-database.json",) or len(parts) == 5
+                and parts[3].startswith("cppcheck-") and (parts[4] == "analysis.xml"
+                or parts[4].startswith("context-") and parts[4].endswith(".ci")))
     return (name in {"result.json", "compilation/export.json", "compilation/compile_commands.json"}
             or len(parts) == 3 and parts[0] == "reports"
             and parts[2] in {"run.json", "policy.json", "sources.json", "findings.json.zst"})
@@ -99,6 +103,8 @@ def check_member(item, seen, directory, complete):
 
 def read_payload(source, name, directory):
     save = directory and public(name)
+    if save:
+        (directory / name).parent.mkdir(parents=True, exist_ok=True)
     digest = hashlib.sha256()
     with (directory / name).open("xb") if save else nullcontext() as target:
         while block := source.read(1024 * 1024):

@@ -15,6 +15,7 @@ from pathlib import Path
 from osa_k.runtime.files import compress
 from .adaptation import AdaptedInput, adapt
 from .settings import OPTIONS
+from .inputs import checks_unused
 from .callbacks import callback_advice
 from .compiler import CompilerContext
 from .diagnostics import FINDINGS_EXIT, assess
@@ -26,6 +27,7 @@ from .system_headers import batch_headers, project_advice
 class ProfilePlan:
     name: str
     roots: list[str]
+    call_context: list[str]
     target: Path | None
     include: Path | None
     batches: list[tuple[dict, list[AdaptedInput]]]
@@ -94,8 +96,7 @@ def prepare_command(ctx, plan, inputs, build, result, headers, compiler):
     enabled = ",".join(policy["enabled"])
     if "missingInclude" not in policy["enabled"]:
         enabled += ",missingInclude"
-    if (result.get("batch", 1) == 1 and (not plan.target or plan.target.suffix == ".h")
-            and policy["enable_unused_functions_in_full_project"]):
+    if checks_unused(policy, plan.target, result.get("batch", 1)):
         enabled += ",unusedFunction"
     if policy["inconclusive"]:
         args.append("--inconclusive")

@@ -47,7 +47,7 @@
           "id": {"type": "string", "minLength": 1},
           "state": {"$ref": "#/$defs/state"},
           "rule": {"type": ["string", "null"], "minLength": 1},
-          "scope": {"enum": ["file", "macro", "block", "line", "layout", "policy", "advisory", "symbol", "anchor", "dependency"]},
+          "scope": {"enum": ["file", "macro", "block", "line", "layout", "policy", "advisory", "symbol", "anchor", "dependency", "call_context"]},
           "reason": {"type": "string", "minLength": 1},
           "matches": {"$ref": "#/$defs/number"},
           "applied": {"$ref": "#/$defs/number"}
