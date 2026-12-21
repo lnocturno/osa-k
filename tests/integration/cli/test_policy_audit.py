@@ -123,8 +123,9 @@ class CheckpatchAudit(ManagedProject):
                                "int abiField;\n")
         directory = self.run_report("--audit", copies=0, native=0)
         validate_report(directory)
-        entry, = self.audit(directory)["declarations"]
-        self.assertEqual(entry["scope"], "symbol")
+        entries = self.audit(directory)["declarations"]
+        self.assertCountEqual([(row["scope"], row["rule"]) for row in entries],
+                              [("symbol", "CAMELCASE"), ("layout", "CONSTANT_COMPARISON")])
 
     def test_exact_matches_and_overlaps_survive_checkout_changes(self):
         directory = self.run_report(patch=True, status=1)
@@ -139,7 +140,7 @@ class CheckpatchAudit(ManagedProject):
         self.assertFalse(patch["suppressed"])
         data = self.audit(directory)
         self.assertEqual(data["states"], {"applied": 1, "shadowed": 1, "deduplication_possible": 1,
-                                          "unused_candidate": 1})
+                                          "unused_candidate": 2})
         self.assertEqual(data["overlaps"], [{"ids": warning["matches"], "shared_hits": 1}])
         self.assertEqual(data["file_exceptions"], warning["matches"][:1])
         self.assertEqual(data["by_component"]["src"]["suppressed"], 1)
@@ -151,7 +152,7 @@ class CheckpatchAudit(ManagedProject):
         data = self.audit(second, "--baseline", first.parents[1])
         self.assertFalse(data["full"])
         self.assertIn("explicit_file_contents", data["reproduction"]["gaps"])
-        self.assertEqual(data["states"]["partial"], 2)
+        self.assertEqual(data["states"]["partial"], 3)
         self.assertNotIn("unused_candidate", data["states"])
         comparison = data["comparison"]
         self.assertEqual(comparison["delta"]["suppressed"], 1)
