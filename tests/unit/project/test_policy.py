@@ -309,6 +309,39 @@ class PolicyTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "api_options"):
             policies.resolve("clang-tidy", self.root)
 
+    def test_standard_checks_and_explicit_deviations(self):
+        comparison = "bugprone-suspicious-string-compare"
+        disabled = dict(id=comparison, reason="Calls are compiler builtins.")
+        extra = "bugprone-posix-return"
+        self.change("clang-tidy", extra_checks=[extra], disabled_checks=[disabled])
+        rules = policies.resolve("clang-tidy", self.root).rules
+        self.assertNotIn(comparison, rules["checks"])
+        self.assertIn(extra, rules["checks"])
+        self.assertIn("bugprone-sizeof-expression", rules["checks"])
+        self.assertEqual(rules["disabled_checks"], [disabled])
+        self.change("csa", extra_checkers=["nullability"])
+        checkers = policies.resolve("csa", self.root).rules["checkers"]
+        self.assertTrue({"core", "unix", "nullability"}.issubset(checkers))
+        for overrides in (dict(string_compare_functions=["cmp"]), dict(disabled_checks=[disabled] * 2),
+                          dict(disabled_checks=[dict(disabled, id="unknown")]),
+                          dict(extra_checks=[comparison]), dict(checks=[comparison])):
+            self.change("clang-tidy", extra_checks=[], disabled_checks=[disabled],
+                        string_compare_functions=[])
+            self.change("clang-tidy", **overrides)
+            with self.subTest(overrides=overrides), self.assertRaises(ValueError):
+                policies.resolve("clang-tidy", self.root)
+
+    def test_typed_api_lists_are_checked_before_native_execution(self):
+        key = "bugprone-suspicious-string-compare.StringCompareLikeFunctions"
+        for changes in (dict(string_compare_functions=["first,second"]),
+                        dict(string_compare_functions=["first", "first"]),
+                        dict(string_compare_functions="first"), dict(checked_functions=["foo;bar"]),
+                        dict(check_options=[dict(name=key, value="first", reason="Replace native list.")])):
+            self.change("clang-tidy", string_compare_functions=[], checked_functions=[], check_options=[])
+            self.change("clang-tidy", **changes)
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                policies.resolve("clang-tidy", self.root)
+
     def test_manifest_declares_every_analyzer_and_only_its_configs(self):
         path = self.policies / "project.json"
         original = json.loads(path.read_text())
