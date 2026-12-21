@@ -58,7 +58,7 @@ class CompositeBuild(ManagedProject):
         user = profile("program", "src", "programs")
         user["build"]["source_inventory"] = "target"
         config["profiles"].append(user)
-        config["unused_function"] = dict(enabled=False, reason="External callers.")
+        config["enabled"].remove("unusedFunction")
         self.config.write_text(json.dumps(config))
         self.script = settings / "project_ops.py"
         self.script.write_text(EXPORTER)

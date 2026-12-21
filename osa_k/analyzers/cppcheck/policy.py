@@ -8,11 +8,10 @@ from osa_k.integration.scope import git_names
 from osa_k.policy.schema import IDENTIFIER, validate_paths
 from .exceptions import PROTECTED_IDS
 
-CATEGORIES = ("warning", "performance", "portability", "style", "information", "missingInclude")
+CATEGORIES = ("warning", "performance", "portability", "style", "information", "missingInclude", "unusedFunction")
 
 SCHEMA = {
     "enabled": [str], "inconclusive": bool, "check_level": str,
-    "unused_function": {"enabled": bool, "reason": str},
     "advisories": [{"id": str, "file": NotRequired[str], "dependency_header": NotRequired[str],
                     "profiles": [str], "reason": str}],
     "callback_patterns": [{"name": str, "id": str, "file": str, "profiles": [str],
@@ -174,8 +173,7 @@ def validate(path, policy, settings, project):
         raise ValueError(f"Cppcheck cannot use '*' or '?' in the project root: {project.paths.root}")
     enabled = policy["enabled"]
     if not enabled or len(enabled) != len(set(enabled)) or set(enabled).difference(CATEGORIES):
-        raise ValueError(f"{path}: enabled requires distinct categories from {', '.join(CATEGORIES)}. "
-                         "Use unused_function for unusedFunction.")
+        raise ValueError(f"{path}: enabled requires distinct categories from {', '.join(CATEGORIES)}")
     if "missingInclude" not in enabled:
         raise ValueError(f"{path}: enabled must include missingInclude to detect incomplete inputs")
     profiles = settings["profiles"]

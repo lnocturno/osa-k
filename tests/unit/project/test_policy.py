@@ -315,8 +315,8 @@ class PolicyTest(unittest.TestCase):
         required = {
             "clang-tidy": ["checks"],
             "csa": ["checkers"],
-            "cppcheck": ["enabled", "check_level", "inconclusive", "unused_function"],
-            "checkpatch": ["strict", "max_line_length", "version_comparisons"],
+            "cppcheck": ["enabled", "check_level", "inconclusive"],
+            "checkpatch": ["strict", "max_line_length"],
             "coccicheck": ["skip_non_report_rules"],
         }
         for tool, keys in required.items():
@@ -333,6 +333,18 @@ class PolicyTest(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, key):
                         policies.resolve(tool, self.root)
             path.write_text(json.dumps(original))
+
+    def test_omitting_version_comparisons_grants_no_exception(self):
+        path = self.policies / "checkpatch/config.json"
+        config = json.loads(path.read_bytes())
+        self.assertNotIn("version_comparisons", config)
+        implicit = policies.resolve("checkpatch", self.root).rules
+        self.assertEqual(implicit["version_comparisons"], [])
+        self.change("checkpatch", version_comparisons=[])
+        self.assertEqual(policies.resolve("checkpatch", self.root).rules, implicit)
+        self.change("checkpatch", version_comparisons=None)
+        with self.assertRaisesRegex(ValueError, "version_comparisons"):
+            policies.resolve("checkpatch", self.root)
 
     def test_clang_checks_are_exact_project_lists(self):
         for tool, key, names in (("clang-tidy", "checks", ["linuxkernel-must-check-errs", "bugprone-branch-clone"]),

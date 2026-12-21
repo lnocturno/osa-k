@@ -91,10 +91,8 @@ def prepare_command(ctx, plan, inputs, build, result, headers, compiler):
     args.extend("-U" + name for name in profile_build["undefines"])
     if plan.include:
         args.append(f"--include={plan.include}")
-    enabled = ",".join(policy["enabled"])
-    if (result.get("batch", 1) == 1 and (not plan.target or plan.target.suffix == ".h")
-            and policy["unused_function"]["enabled"]):
-        enabled += ",unusedFunction"
+    full_profile = result["batch"] == 1 and (plan.target is None or plan.target.suffix == ".h")
+    enabled = ",".join(name for name in policy["enabled"] if name != "unusedFunction" or full_profile)
     if policy["inconclusive"]:
         args.append("--inconclusive")
     return [

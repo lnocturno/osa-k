@@ -145,6 +145,31 @@ class CppcheckDatabaseTest(CppcheckCase):
                 if source:
                     self.assertEqual([entry["file"] for entry in adapted], [str(self.source)])
 
+    def test_unused_function_follows_policy_and_profile_boundaries(self):
+        header = self.source.with_suffix(".h")
+        header.write_text("int square(int);\n")
+        database = self.project(self.source, self.source)
+        config = self.isolated_settings() / "cppcheck/config.json"
+        policy = json.loads(config.read_bytes())
+        ordinary = ["warning", "missingInclude"]
+        requested = ["warning", "unusedFunction", "missingInclude"]
+        for categories, target, first in (
+            (requested, (), requested),
+            (requested, (header,), requested),
+            (requested, (self.source,), ordinary),
+            (ordinary, (), ordinary),
+        ):
+            with self.subTest(categories=categories, target=target):
+                policy["enabled"] = categories
+                config.write_text(json.dumps(policy))
+                self.calls.unlink(missing_ok=True)
+                result = self.run_driver(DRIVER, "--compile-commands", database, *target)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                calls = [json.loads(line) for line in self.calls.read_text().splitlines()]
+                enabled = [arg.removeprefix("--enable=").split(",")
+                           for call in calls for arg in call if arg.startswith("--enable=")]
+                self.assertEqual(enabled, [first, ordinary])
+
     def test_no_export_operation_requires_an_explicit_database(self):
         path = self.isolated_settings() / "project.json"
         doc = json.loads(path.read_text())

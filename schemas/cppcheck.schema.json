@@ -9,7 +9,6 @@
     "enabled",
     "inconclusive",
     "check_level",
-    "unused_function",
     "profiles"
   ],
   "properties": {
@@ -34,7 +33,8 @@
           "portability",
           "style",
           "information",
-          "missingInclude"
+          "missingInclude",
+          "unusedFunction"
         ]
       },
       "contains": {
@@ -51,23 +51,6 @@
         "normal",
         "exhaustive"
       ]
-    },
-    "unused_function": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "enabled",
-        "reason"
-      ],
-      "properties": {
-        "enabled": {
-          "type": "boolean"
-        },
-        "reason": {
-          "type": "string",
-          "pattern": "\\S"
-        }
-      }
     },
     "advisories": {
       "type": "array",
