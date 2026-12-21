@@ -214,7 +214,7 @@ class MixedTest(unittest.TestCase):
         project.write_text(json.dumps(config))
         path = project.parent / "cppcheck/config.json"
         policy = json.loads(path.read_bytes())
-        policy["enabled"].extend(["information", "missingInclude"])
+        policy["enabled"].append("information")
         path.write_text(json.dumps(policy))
         sdk = self.work / "sdk"
         (sdk / "vendor").mkdir(parents=True)
