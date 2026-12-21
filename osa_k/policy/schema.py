@@ -138,6 +138,8 @@ def validate_exclusions(path, policy):
 
 def validate_selection(path, policy):
     """Check the manifest once, before selecting any analyzer."""
+    if ("source_groups" in policy) != ("coverage_sets" in policy):
+        raise ValueError("Declare source_groups and coverage_sets together")
     fill_defaults(policy, {"source_suffixes": [".c", ".h"], "exclude_files": [],
                            "exclude_directories": [], "extra_exclusions_env": "", "diagnostic_dependencies": []})
     groups = policy.setdefault("source_groups", {})
