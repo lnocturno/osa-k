@@ -60,8 +60,23 @@ class CppcheckDefaultsTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "forced_include"):
                     self.resolve(self.config)
 
+    def test_full_defaults_and_explicit_unused_function_decision(self):
+        for key in ("enabled", "inconclusive", "check_level"):
+            del self.config[key]
+        policy = self.resolve(self.config)["configured_policy"]
+        self.assertEqual(set(policy["enabled"]), {
+            "warning", "performance", "portability", "style", "information", "missingInclude"})
+        self.assertTrue(policy["inconclusive"])
+        self.assertEqual(policy["check_level"], "exhaustive")
+        del self.config["unused_function"]
+        with self.assertRaisesRegex(ValueError, "unused_function"):
+            self.resolve(self.config)
+
     def test_defaults_do_not_hide_invalid_fields(self):
         for level, fields in [
+            ("policy", dict(unused_function={"enabled": False})),
+            ("policy", dict(unused_function={"enabled": True, "reason": " "})),
+            ("policy", dict(enable_unused_functions_in_full_project=True)),
             ("policy", dict(enabled=[])), ("policy", dict(enabled=["all"])),
             ("policy", dict(enabled=["warning", "unusedFunction"])),
             ("policy", dict(enabled=["warning,unusedFunction"])),
