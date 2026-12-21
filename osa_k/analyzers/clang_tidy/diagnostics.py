@@ -8,6 +8,8 @@ from pathlib import Path
 from osa_k.compilation.command import argument_groups
 from osa_k.reporting.findings import project_path
 
+from .policy import ASSIGNMENT
+
 DIAGNOSTIC = re.compile(
     r"^.+?:\d+:\d+: (warning|error|fatal error): (.*?) \[([^\]]+)\]$", re.MULTILINE
 )
@@ -120,6 +122,28 @@ def declare_exceptions(ctx, records):
             ctx.findings.declare(f"{name}/{index}", entry)
 
 
+def matches_macro(item, row, root, kernel):
+    if item["id"] != row["checker"] or item["message"] != row["message"]:
+        return False
+    if "source_pattern" in item:
+        spelling = source_bytes(row["file"])[row["offset"] :].decode(errors="replace")
+        if not re.match(item["source_pattern"], spelling):
+            return False
+    roots = [root] if item["origin"] == "project" else kernel
+    notes = row["notes"]
+    if row["checker"] == ASSIGNMENT:
+        # A caller's assignment also lists the wrapper. Require the final
+        # expansion to point at the actual '=' inside the reviewed macro.
+        if not notes or not source_bytes(notes[-1]["file"]).startswith(b"=", notes[-1]["offset"]):
+            return False
+        notes = notes[-1:]
+    return any(
+        note["message"] == f"expanded from macro '{item['macro']}'"
+        and any(Path(note["file"]) == tree / item["file"] for tree in roots)
+        for note in notes
+    )
+
+
 def classify(records, policy, root):
     rule = next((row for row in policy["external_diagnostics"] if row["origin"] == "kernel"), None)
     for record in records:
@@ -131,19 +155,8 @@ def classify(records, policy, root):
             warnings = [i for i, item in enumerate(policy["compiler_warnings"])
                         if item["id"] == row["checker"] and item["requires_flag"] in flags
                         and ("file" not in item or item["file"] == primary)]
-            macros = []
-            for index, item in enumerate(policy["macro_exceptions"]):
-                if item["id"] != row["checker"] or item["message"] != row["message"]:
-                    continue
-                spelling = source_bytes(row["file"])[row["offset"] :].decode(errors="replace")
-                if not re.match(item["source_pattern"], spelling):
-                    continue
-                if any(
-                    note["message"] == f"expanded from macro '{item['macro']}'"
-                    and any(Path(note["file"]) == tree / item["file"] for tree in kernel)
-                    for note in row["notes"]
-                ):
-                    macros.append(index)
+            macros = [i for i, item in enumerate(policy["macro_exceptions"])
+                      if matches_macro(item, row, root, kernel)]
             row["policy_matches"] = [f"compiler_warnings/{i}" for i in warnings]
             row["policy_matches"].extend(f"macro_exceptions/{i}" for i in macros)
             if external:
@@ -151,7 +164,7 @@ def classify(records, policy, root):
             elif warnings or macros:
                 first = (policy["compiler_warnings"][warnings[0]] if warnings
                          else policy["macro_exceptions"][macros[0]])
-                row.update(disposition="compiler compatibility" if warnings else "kernel macro",
+                row.update(disposition="compiler compatibility" if warnings else f"{first['origin']} macro",
                            exception=first, reason=first["reason"])
             else:
                 row["disposition"] = "active"

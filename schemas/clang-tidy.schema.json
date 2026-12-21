@@ -162,8 +162,8 @@
         "required": [
           "id",
           "message",
+          "origin",
           "macro",
-          "source_pattern",
           "file",
           "reason"
         ],
@@ -176,15 +176,21 @@
             "type": "string",
             "pattern": "\\S"
           },
+          "origin": {
+            "enum": [
+              "kernel",
+              "project"
+            ]
+          },
           "macro": {
             "type": "string",
-            "pattern": "\\S"
-          },
-          "source_pattern": {
-            "type": "string",
-            "pattern": "\\S"
+            "pattern": "^[a-zA-Z_][a-zA-Z_0-9]*$"
           },
           "file": {
+            "type": "string",
+            "pattern": "^(?=.*\\S)(?!(?:.*/)?[.]{1,2}(?:/|$))[^/\\x00]+(?:/[^/\\x00]+)*$"
+          },
+          "source_pattern": {
             "type": "string",
             "pattern": "\\S"
           },
@@ -192,7 +198,21 @@
             "type": "string",
             "pattern": "\\S"
           }
-        }
+        },
+        "anyOf": [
+          {
+            "properties": {
+              "id": {
+                "const": "bugprone-assignment-in-if-condition"
+              }
+            }
+          },
+          {
+            "required": [
+              "source_pattern"
+            ]
+          }
+        ]
       },
       "default": []
     },

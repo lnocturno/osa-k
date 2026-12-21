@@ -154,7 +154,7 @@ sys.exit({status})
     def test_macro_exception_requires_exact_rule_message_and_kernel_definition(self):
         kernel = self.root / "kernel"
         rule = {"id": "bugprone-sizeof-expression", "message": "pointer sizeof",
-                "macro": "__native_word", "file": "include/linux/compiler_types.h",
+                "origin": "kernel", "macro": "__native_word", "file": "include/linux/compiler_types.h",
                 "source_pattern": r"READ_ONCE\s*\(",
                 "reason": "native word type test"}
         self.source.write_text("READ_ONCE(p); sizeof(p);\n")
@@ -171,6 +171,22 @@ sys.exit({status})
                                         "macro_exceptions": [rule]}, self.root)
         self.assertEqual([row["disposition"] for row in rows],
                          ["kernel macro", "active", "active", "active", "active", "active"])
+
+    def test_assignment_exception_requires_the_operator_in_the_final_expansion(self):
+        kernel = self.root / "kernel"
+        kernel.mkdir()
+        header = kernel / "test.h"
+        header.write_bytes(b"#define READ(x) (tmp = (x))")
+        rule = dict(id="bugprone-assignment-in-if-condition", message="assignment", origin="kernel",
+                    macro="READ", file="test.h", reason="Save the result")
+        note = dict(file=str(header), message="expanded from macro 'READ'", offset=header.read_bytes().index(b"="))
+        argument = dict(note, offset=header.read_bytes().rindex(b"x"))
+        nested = dict(note, message="expanded from macro 'OTHER'")
+        rows = [dict(file=str(self.source), checker=rule["id"], message=rule["message"], notes=notes)
+                for notes in ([note], [argument], [note, nested], [], [dict(note, file=str(self.source))])]
+        policy = dict(external_diagnostics=[], compiler_warnings=[], macro_exceptions=[rule])
+        classify([dict(kernel_roots=[str(kernel)], findings=rows)], policy, self.root)
+        self.assertEqual([row["disposition"] for row in rows], ["kernel macro", "active", "active", "active", "active"])
 
     def test_compiler_compatibility_exception_requires_original_flag(self):
         rule = {"id": "clang-diagnostic-sign-compare", "requires_flag": "-Wno-sign-compare",

@@ -346,6 +346,19 @@ class PolicyTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "version_comparisons"):
             policies.resolve("checkpatch", self.root)
 
+    def test_macro_exceptions_require_definition_origin_and_caller_for_other_checks(self):
+        path = self.policies / "clang-tidy/config.json"
+        schema = Draft202012Validator(json.loads((KIT / "schemas/clang-tidy.schema.json").read_bytes()))
+        rule = dict(id="bugprone-sizeof-expression", macro="READ", message="pointer sizeof",
+                    file="src/read.h", reason="Native type check", source_pattern="READ")
+        for invalid in (rule, dict(rule, origin="any"), dict(rule, origin="project", file="../read.h"),
+                        {k: v for k, v in dict(rule, origin="kernel").items() if k != "source_pattern"}):
+            with self.subTest(invalid=invalid):
+                self.change("clang-tidy", macro_exceptions=[invalid])
+                self.assertFalse(schema.is_valid(json.loads(path.read_bytes())))
+                with self.assertRaisesRegex(ValueError, "macro_exceptions"):
+                    policies.resolve("clang-tidy", self.root)
+
     def test_clang_checks_are_exact_project_lists(self):
         for tool, key, names in (("clang-tidy", "checks", ["linuxkernel-must-check-errs", "bugprone-branch-clone"]),
                                  ("csa", "checkers", ["nullability", "deadcode"])):
