@@ -25,6 +25,27 @@
         "pattern": "^[a-z][a-z0-9_-]*$"
       }
     },
+    "string_compare_functions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-zA-Z_][a-zA-Z_0-9]*$"
+      },
+      "uniqueItems": true,
+      "default": []
+    },
+    "checked_functions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S",
+        "not": {
+          "pattern": ";"
+        }
+      },
+      "uniqueItems": true,
+      "default": []
+    },
     "anchors": {
       "type": "array",
       "items": {
@@ -200,13 +221,6 @@
         }
       },
       "default": []
-    },
-    "api_options": {
-      "type": "object",
-      "additionalProperties": {
-        "type": "string"
-      },
-      "default": {}
     }
   }
 }

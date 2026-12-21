@@ -342,12 +342,12 @@ class PolicyTest(unittest.TestCase):
         config.write_text(json.dumps(keep))
         resolved = policies.resolve("clang-tidy", self.root)
         rules = resolved.rules
-        self.assertEqual(resolved.settings["api_options"], {})
+        self.assertEqual(resolved.settings["extensions"], {})
         self.assertEqual(rules["source_suffixes"], [".c", ".h"])
         self.assertEqual(rules["exclude_files"], [])
         self.assertEqual(rules["exclude_directories"], [dict(path="vendor", reason="Imported",
                                                            unless_env="", submodule=False)])
-        for key in values.keys() - keep.keys() - {"api_options"}:
+        for key in values.keys() - keep.keys():
             self.assertEqual(rules[key], values[key])
         for bad in ({"check_options": None}, {"check_option": []}):
             config.write_text(json.dumps(keep | bad))

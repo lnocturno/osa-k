@@ -71,7 +71,9 @@ def config_schema(name, spec):
         fields["external_diagnostics"]["items"]["properties"]["origin"] = {"enum": list(ORIGINS)}
     if name == "clang-tidy":
         fields["compiler_warnings"]["items"]["properties"]["file"] = PROJECT_FILE
-        fields["api_options"] = {"type": "object", "additionalProperties": {"type": "string"}}
+        fields["string_compare_functions"].update(uniqueItems=True,
+                                                  items={"type": "string", "pattern": "^[a-zA-Z_][a-zA-Z_0-9]*$"})
+        fields["checked_functions"].update(uniqueItems=True, items={**TEXT, "not": {"pattern": ";"}})
     if name == "cppcheck":
         fields["enabled"].update(items={"enum": list(CATEGORIES)}, minItems=1, uniqueItems=True)
         advisory = fields["advisories"]["items"]
