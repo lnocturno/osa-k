@@ -38,10 +38,25 @@ class CppcheckDefaultsTest(unittest.TestCase):
         full = dict(self.config, advisories=[], omitted_system_headers=[], callback_patterns=[],
                     unmatched_inline_advice=dict(enabled=False, reason="Unmatched suppressions remain blocking."))
         for profile in full["profiles"]:
-            profile.update(shared_headers=[])
+            profile.update(shared_headers=[], call_context=[])
             profile["build"].update(undefines=[], include_dirs=[])
         self.schema.validate(full)
         self.assertEqual(self.resolve(full), effective)
+
+    def test_call_context_requires_separate_literal_sources_and_unused_function_checks(self):
+        profile = self.config["profiles"][0]
+        profile["call_context"] = ["vendor/consumer.c"]
+        with self.assertRaisesRegex(ValueError, "requires unusedFunction"):
+            self.resolve(self.config)
+        self.config["enable_unused_functions_in_full_project"] = True
+        self.schema.validate(self.config)
+        self.resolve(self.config)
+        for names in (["src/unit.c"], ["userspace/reader/other.c"], ["../other.c"], ["vendor/*.c"],
+                      ["vendor"], ["vendor/a.h"], ["vendor/a.c", "vendor/a.c"]):
+            with self.subTest(names=names):
+                profile["call_context"] = names
+                with self.assertRaises(ValueError):
+                    self.resolve(self.config)
 
     def test_conditional_include_resolves_only_registered_models(self):
         include = dict(model="api", when_exists="src/api.h")
