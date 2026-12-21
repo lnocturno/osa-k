@@ -25,10 +25,11 @@ def policy_spec():
     from . import policy, settings
     from .exceptions import inventory
 
-    return PolicySpec(policy.SCHEMA, policy.validate, configure=settings.configure,
+    return PolicySpec(policy.SCHEMA, policy.validate,
                       describe=settings.describe, inventory=inventory,
                       defaults={"check_options": [], "macro_exceptions": [], "compiler_warnings": [],
-                                "anchors": [], "external_diagnostics": [], "api_options": {}})
+                                "anchors": [], "external_diagnostics": [],
+                                "string_compare_functions": [], "checked_functions": []})
 
 
 SPEC = AnalyzerSpec(

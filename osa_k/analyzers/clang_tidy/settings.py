@@ -1,16 +1,24 @@
 """clang-tidy settings and coverage limits."""
 
 
-def configure(path, data, models):
-    options = data.pop("api_options")
-    if not isinstance(options, dict) or not all(isinstance(v, str) for v in options.values()):
-        raise ValueError(f"{path}: invalid api_options")
-    return {"api_options": options}
+API_OPTIONS = {
+    "string_compare_functions": "bugprone-suspicious-string-compare.StringCompareLikeFunctions",
+    "checked_functions": "bugprone-unused-return-value.CheckedFunctions",
+}
+
+
+def extend_options(options, native, additions):
+    """Both native options use semicolon lists, including their built-in entries."""
+    for name, entries in additions.items():
+        original = native.get(name)
+        if not isinstance(original, str):
+            raise ValueError(f"Missing native clang-tidy API option: {name}")
+        options[name] = ";".join([original, *entries] if original else entries)
 
 
 def describe(data):
     result = {"models": data["models"]}
-    result.update(options=data["api_options"], limitations=[
+    result.update(options=data["extensions"], limitations=[
         "Real configured headers are parsed; only the explicit checks in policy run.",
         "CSA checks are not duplicated. No automatic fixes or source rewriting.",
         "Kernel findings are retained separately; frontend/build failures still block.",

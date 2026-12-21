@@ -15,6 +15,7 @@ from .commands import arguments
 from .diagnostics import classify, declare_exceptions, findings, source_bytes
 from .exceptions import inventory
 from .report import summary
+from .settings import extend_options
 
 
 def configuration(policy):
@@ -124,14 +125,7 @@ def prepare(ctx, directory, result):
     settings = configuration(policy)
     write_record(config, settings)
     native = native_options(ctx, directory, tool, config, yaml)
-    for name, value in ctx.settings["api_options"].items():
-        if name in settings["CheckOptions"]:
-            raise ValueError(f"Policy must not replace project API integration: {name}")
-        original = native.get(name, "")
-        separator = "," if name.endswith("StringCompareLikeFunctions") else ";"
-        settings["CheckOptions"][name] = (
-            str(original) + separator + value if original else value
-        )
+    extend_options(settings["CheckOptions"], native, ctx.settings["extensions"])
     write_record(config, settings)
     for options, name in (
         (["--verify-config"], "verify.log"),

@@ -88,7 +88,7 @@ def copy_config(root, directory=CONFIG):
          macro_body_layouts=[], line_layouts=[])
     tool("csa", checkers=["core", "unix"],
          external_diagnostics=[dict(origin="kernel", reason="External headers.")])
-    tool("clang-tidy", checks=["bugprone-sizeof-expression"], api_options={},
+    tool("clang-tidy", checks=["bugprone-sizeof-expression"],
          check_options=[], macro_exceptions=[], compiler_warnings=[], external_diagnostics=[])
     tool("coccicheck", skip_non_report_rules=True,
          macro_definition_errors=dict(enabled=True, reason="Macro definitions."),
