@@ -188,13 +188,26 @@ class PolicyTest(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     policies.resolve("cppcheck", self.root)
 
+    def test_coverage_maps_must_be_declared_together_even_when_empty(self):
+        manifest = self.policies / "project.json"
+        project = json.loads(manifest.read_bytes())
+        schema = Draft202012Validator(json.loads((KIT / "schemas/project.schema.json").read_bytes()))
+        self.assertTrue(schema.is_valid(project))
+        for key in ("source_groups", "coverage_sets"):
+            data = {**project, key: {}}
+            manifest.write_text(json.dumps(data))
+            with self.subTest(key=key):
+                self.assertFalse(schema.is_valid(data))
+                with self.assertRaisesRegex(ValueError, "source_groups and coverage_sets together"):
+                    discover(self.root)
+
     def test_coverage_groups_expand_only_for_consumers_that_request_them(self):
         manifest = self.policies / "project.json"
         project = json.loads(manifest.read_bytes())
         for groups in (None, [], {"BAD": ["src/*.c"]}, {"ok": []}, {"ok": ["../x.c"]},
                        {"ok": ["x.c", "x.c"]}, {"ok": ["."]}):
-            manifest.write_text(json.dumps(dict(project, source_groups=groups)))
-            with self.subTest(groups=groups), self.assertRaises(ValueError):
+            manifest.write_text(json.dumps(dict(project, source_groups=groups, coverage_sets={"module": ["ok"]})))
+            with self.subTest(groups=groups), self.assertRaisesRegex(ValueError, "coverage group|source_groups:"):
                 discover(self.root)
         groups = {"core": ["src/*.c"], "test": ["tests/**/*.c"]}
         project["source_groups"] = groups
