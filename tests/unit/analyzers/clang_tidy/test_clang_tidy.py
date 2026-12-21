@@ -182,11 +182,51 @@ sys.exit({status})
         note = dict(file=str(header), message="expanded from macro 'READ'", offset=header.read_bytes().index(b"="))
         argument = dict(note, offset=header.read_bytes().rindex(b"x"))
         nested = dict(note, message="expanded from macro 'OTHER'")
-        rows = [dict(file=str(self.source), checker=rule["id"], message=rule["message"], notes=notes)
+        rows = [dict(file=str(self.source), checker=rule["id"], message=rule["message"],
+                     notes=notes, final_note_located=bool(notes))
                 for notes in ([note], [argument], [note, nested], [], [dict(note, file=str(self.source))])]
         policy = dict(external_diagnostics=[], compiler_warnings=[], macro_exceptions=[rule])
         classify([dict(kernel_roots=[str(kernel)], findings=rows)], policy, self.root)
         self.assertEqual([row["disposition"] for row in rows], ["kernel macro", "active", "active", "active", "active"])
+
+    def test_assignment_requires_the_original_final_location_and_matching_caller(self):
+        header = self.root / "actual.h"
+        header.write_bytes(b"#define READ(x) (tmp = (x))")
+        alias = self.root / "read.h"
+        alias.symlink_to(header.name)
+        self.source.write_text("WRAP(a); OTHER(a);")
+        rule = dict(id="bugprone-assignment-in-if-condition", message="assignment", origin="project",
+                    macro="READ", file="read.h", reason="Save the result", source_pattern=r"WRAP\(")
+        policy = dict(external_diagnostics=[], compiler_warnings=[], macro_exceptions=[rule])
+        note = dict(FilePath=str(alias), FileOffset=header.read_bytes().index(b"="),
+                    Message="expanded from macro 'READ'")
+        unlocated = dict(FilePath="", FileOffset=0, Message="expanded from macro 'OTHER'")
+        diagnostic = self.diagnostic(checker=rule["id"])
+        diagnostic["DiagnosticMessage"]["Message"] = rule["message"]
+        log = f"{self.source}:1:1: warning: assignment [{rule['id']}]\n"
+        for offset, notes, expected in ((0, [note], "project macro"), (9, [note], "active"),
+                                        (0, [note, unlocated], "active"), (0, [unlocated, note], "project macro")):
+            with self.subTest(offset=offset, notes=notes):
+                diagnostic["DiagnosticMessage"]["FileOffset"] = offset
+                self.write_export(dict(diagnostic, Notes=notes))
+                rows = findings(self.export, log, self.entry)
+                classify([dict(kernel_roots=[], findings=rows)], policy, self.root)
+                self.assertEqual(rows[0]["disposition"], expected)
+
+    def test_project_macro_alias_cannot_escape_the_declared_tree(self):
+        project = self.root / "proj"
+        project.mkdir()
+        header = self.root / "outside.h"
+        header.write_bytes(b"#define READ(x) (tmp = (x))")
+        (project / "read.h").symlink_to(header)
+        rule = dict(id="bugprone-assignment-in-if-condition", message="assignment", origin="project",
+                    macro="READ", file="read.h", reason="Save the result")
+        note = dict(file=str(header), message="expanded from macro 'READ'", offset=header.read_bytes().index(b"="))
+        row = dict(file=str(project / "unit.c"), checker=rule["id"], message=rule["message"],
+                   notes=[note], final_note_located=True)
+        policy = dict(external_diagnostics=[], compiler_warnings=[], macro_exceptions=[rule])
+        classify([dict(kernel_roots=[], findings=[row])], policy, project)
+        self.assertEqual(row["disposition"], "active")
 
     def test_compiler_compatibility_exception_requires_original_flag(self):
         rule = {"id": "clang-diagnostic-sign-compare", "requires_flag": "-Wno-sign-compare",
