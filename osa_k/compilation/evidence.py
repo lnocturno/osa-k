@@ -58,17 +58,22 @@ def check_export(export, run, sources, policy):
         if "call_context" in row:
             from osa_k.analyzers.cppcheck.call_evidence import check_actions
             check_actions(row, rules, export)
-        expected = {"selected": [], "excluded": []}
-        for index, name in enumerate(export["sources"]):
-            if labels[index] != row["target"]:
-                continue
-            field = classification(root / name, recorded, directories=roots.get(row["profile"]), source=source)
-            if field:
-                expected[field].append(index)
-        for field, names in (("selected", "sources"), ("excluded", "policy_excluded")):
-            indices = expected[field]
-            if indices != row[field] or sorted({export["sources"][i] for i in indices}) != row[names]:
-                raise ValueError(f"Incomplete group of {field} compiler actions for {row['target']}")
+        check_partition(row, export, recorded, roots.get(row["profile"]), source)
+
+
+def check_partition(row, export, scope, directories, source):
+    """Reconstruct the primary action groups independently of any call context."""
+    expected = {"selected": [], "excluded": []}
+    for index, name in enumerate(export["sources"]):
+        if export["command_targets"][index] != row["target"]:
+            continue
+        field = classification(scope.root / name, scope, directories=directories, source=source)
+        if field:
+            expected[field].append(index)
+    for field, names in (("selected", "sources"), ("excluded", "policy_excluded")):
+        indices = expected[field]
+        if indices != row[field] or sorted({export["sources"][i] for i in indices}) != row[names]:
+            raise ValueError(f"Incomplete group of {field} compiler actions for {row['target']}")
 
 
 def requested_targets(run, tool):
