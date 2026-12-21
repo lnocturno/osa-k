@@ -5,7 +5,8 @@
   "additionalProperties": false,
   "required": [
     "scope",
-    "coverage"
+    "coverage",
+    "checkers"
   ],
   "properties": {
     "scope": {
@@ -65,13 +66,14 @@
       },
       "default": []
     },
-    "extra_checkers": {
+    "checkers": {
       "type": "array",
       "items": {
         "type": "string",
         "pattern": "\\S"
       },
-      "default": []
+      "minItems": 1,
+      "uniqueItems": true
     },
     "external_diagnostics": {
       "type": "array",

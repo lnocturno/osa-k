@@ -10,7 +10,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from tests.fixtures.project import copy_config
+from jsonschema import Draft202012Validator
+
+from tests.fixtures.project import KIT, copy_config
 
 from osa_k.execution.selection import Selection
 from osa_k.integration.scope import Scope, submodule_environment
@@ -309,30 +311,60 @@ class PolicyTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "api_options"):
             policies.resolve("clang-tidy", self.root)
 
-    def test_standard_checks_and_explicit_deviations(self):
-        comparison = "bugprone-suspicious-string-compare"
-        disabled = dict(id=comparison, reason="Calls are compiler builtins.")
-        extra = "bugprone-posix-return"
-        self.change("clang-tidy", extra_checks=[extra], disabled_checks=[disabled])
-        rules = policies.resolve("clang-tidy", self.root).rules
-        self.assertNotIn(comparison, rules["checks"])
-        self.assertIn(extra, rules["checks"])
-        self.assertIn("bugprone-sizeof-expression", rules["checks"])
-        self.assertEqual(rules["disabled_checks"], [disabled])
-        self.change("csa", extra_checkers=["nullability"])
-        checkers = policies.resolve("csa", self.root).rules["checkers"]
-        self.assertTrue({"core", "unix", "nullability"}.issubset(checkers))
-        for overrides in (dict(string_compare_functions=["cmp"]), dict(disabled_checks=[disabled] * 2),
-                          dict(disabled_checks=[dict(disabled, id="unknown")]),
-                          dict(extra_checks=[comparison]), dict(checks=[comparison])):
-            self.change("clang-tidy", extra_checks=[], disabled_checks=[disabled],
-                        string_compare_functions=[])
-            self.change("clang-tidy", **overrides)
-            with self.subTest(overrides=overrides), self.assertRaises(ValueError):
+    def test_project_must_choose_analyzer_settings(self):
+        required = {
+            "clang-tidy": ["checks"],
+            "csa": ["checkers"],
+            "cppcheck": ["enabled", "check_level", "inconclusive", "unused_function"],
+            "checkpatch": ["strict", "max_line_length", "version_comparisons"],
+            "coccicheck": ["skip_non_report_rules"],
+        }
+        for tool, keys in required.items():
+            path = self.policies / tool / "config.json"
+            original = json.loads(path.read_bytes())
+            schema = Draft202012Validator(json.loads((KIT / "schemas" / f"{tool}.schema.json").read_bytes()))
+            schema.validate(original)
+            for key in keys:
+                with self.subTest(tool=tool, key=key):
+                    policy = original.copy()
+                    del policy[key]
+                    self.assertFalse(schema.is_valid(policy))
+                    path.write_text(json.dumps(policy))
+                    with self.assertRaisesRegex(ValueError, key):
+                        policies.resolve(tool, self.root)
+            path.write_text(json.dumps(original))
+
+    def test_clang_checks_are_exact_project_lists(self):
+        for tool, key, names in (("clang-tidy", "checks", ["linuxkernel-must-check-errs", "bugprone-branch-clone"]),
+                                 ("csa", "checkers", ["nullability", "deadcode"])):
+            self.change(tool, **{key: names})
+            self.assertEqual(policies.resolve(tool, self.root).rules[key], names)
+            for invalid in ([], names * 2, ["*"]):
+                with self.subTest(tool=tool, invalid=invalid):
+                    self.change(tool, **{key: invalid})
+                    with self.assertRaisesRegex(ValueError, key):
+                        policies.resolve(tool, self.root)
+
+    def test_clang_policy_rejects_relative_check_lists(self):
+        for tool, key in (("clang-tidy", "extra_checks"), ("clang-tidy", "disabled_checks"),
+                          ("csa", "extra_checkers")):
+            path = self.policies / tool / "config.json"
+            original = path.read_bytes()
+            self.change(tool, **{key: []})
+            with self.subTest(tool=tool, key=key), self.assertRaisesRegex(ValueError, key):
+                policies.resolve(tool, self.root)
+            path.write_bytes(original)
+
+    def test_api_extensions_require_the_corresponding_check(self):
+        for key in ("string_compare_functions", "checked_functions"):
+            self.change("clang-tidy", **{key: ["cmp"]})
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, key):
                 policies.resolve("clang-tidy", self.root)
+            self.change("clang-tidy", **{key: []})
 
     def test_typed_api_lists_are_checked_before_native_execution(self):
         key = "bugprone-suspicious-string-compare.StringCompareLikeFunctions"
+        self.change("clang-tidy", checks=["bugprone-suspicious-string-compare", "bugprone-unused-return-value"])
         for changes in (dict(string_compare_functions=["first,second"]),
                         dict(string_compare_functions=["first", "first"]),
                         dict(string_compare_functions="first"), dict(checked_functions=["foo;bar"]),
@@ -382,7 +414,7 @@ class PolicyTest(unittest.TestCase):
         path.write_text(json.dumps(data))
         config = self.policies / "clang-tidy/config.json"
         values = json.loads(config.read_text())
-        keep = {key: values[key] for key in ("scope", "coverage")}
+        keep = {key: values[key] for key in ("scope", "coverage", "checks")}
         config.write_text(json.dumps(keep))
         resolved = policies.resolve("clang-tidy", self.root)
         rules = resolved.rules

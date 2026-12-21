@@ -19,7 +19,7 @@ class CppcheckDefaultsTest(unittest.TestCase):
         subprocess.run(["git", "init", "-q", "--template="], cwd=self.root, check=True)
         self.path = copy_config(self.root) / "cppcheck/config.json"
         self.schema = Draft202012Validator(json.loads((KIT / "schemas/cppcheck.schema.json").read_bytes()))
-        self.config = dict(scope="sources", coverage="Project sources", enabled=["warning"],
+        self.config = dict(scope="sources", coverage="Project sources", enabled=["warning", "missingInclude"],
                            check_level="normal", inconclusive=False, unused_function=dict(enabled=False, reason="External API."),
                            profiles=[dict(name="driver", roots=["src"], build=dict(target="driver", libraries=["gnu"])),
                                      dict(name="app", roots=["userspace/reader"], build=dict(target="programs",
@@ -60,16 +60,15 @@ class CppcheckDefaultsTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "forced_include"):
                     self.resolve(self.config)
 
-    def test_full_defaults_and_explicit_unused_function_decision(self):
-        for key in ("enabled", "inconclusive", "check_level"):
-            del self.config[key]
+    def test_requested_categories_and_level_are_preserved(self):
         policy = self.resolve(self.config)["configured_policy"]
-        self.assertEqual(set(policy["enabled"]), {
-            "warning", "performance", "portability", "style", "information", "missingInclude"})
-        self.assertTrue(policy["inconclusive"])
-        self.assertEqual(policy["check_level"], "exhaustive")
-        del self.config["unused_function"]
-        with self.assertRaisesRegex(ValueError, "unused_function"):
+        for key in ("enabled", "inconclusive", "check_level", "unused_function"):
+            self.assertEqual(policy[key], self.config[key])
+
+    def test_missing_include_coverage_must_be_explicit(self):
+        self.config["enabled"] = ["warning"]
+        self.assertFalse(self.schema.is_valid(self.config))
+        with self.assertRaisesRegex(ValueError, "missingInclude"):
             self.resolve(self.config)
 
     def test_defaults_do_not_hide_invalid_fields(self):

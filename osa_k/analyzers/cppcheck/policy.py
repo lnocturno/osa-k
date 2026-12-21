@@ -177,7 +177,7 @@ def validate(path, policy, settings, project):
         raise ValueError(f"{path}: enabled requires distinct categories from {', '.join(CATEGORIES)}. "
                          "Use unused_function for unusedFunction.")
     if "missingInclude" not in enabled:
-        enabled.append("missingInclude")
+        raise ValueError(f"{path}: enabled must include missingInclude to detect incomplete inputs")
     profiles = settings["profiles"]
     validate_profiles(path, policy, profiles, project.ops.targets)
     validate_advisories(path, policy, profiles)

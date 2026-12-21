@@ -6,6 +6,9 @@
   "required": [
     "scope",
     "coverage",
+    "enabled",
+    "inconclusive",
+    "check_level",
     "unused_function",
     "profiles"
   ],
@@ -34,28 +37,20 @@
           "missingInclude"
         ]
       },
-      "minItems": 1,
-      "uniqueItems": true,
-      "default": [
-        "warning",
-        "performance",
-        "portability",
-        "style",
-        "information",
-        "missingInclude"
-      ]
+      "contains": {
+        "const": "missingInclude"
+      },
+      "uniqueItems": true
     },
     "inconclusive": {
-      "type": "boolean",
-      "default": true
+      "type": "boolean"
     },
     "check_level": {
       "enum": [
         "reduced",
         "normal",
         "exhaustive"
-      ],
-      "default": "exhaustive"
+      ]
     },
     "unused_function": {
       "type": "object",

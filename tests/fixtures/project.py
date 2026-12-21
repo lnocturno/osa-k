@@ -82,19 +82,19 @@ def copy_config(root, directory=CONFIG):
 
     tool("sparse", "module")
     tool("smatch", "module")
-    tool("checkpatch", strict=True, max_line_length=100,
+    tool("checkpatch", strict=True, max_line_length=100, version_comparisons=[],
          disabled_checks=[dict(id=name, reason="Fixture exception.")
                           for name in ("NEW_TYPEDEFS", "AVOID_BUG", "SPDX_LICENSE_TAG")],
          macro_body_layouts=[], line_layouts=[])
-    tool("csa",
+    tool("csa", checkers=["core", "unix"],
          external_diagnostics=[dict(origin="kernel", reason="External headers.")])
-    tool("clang-tidy",
+    tool("clang-tidy", checks=["bugprone-sizeof-expression"],
          check_options=[], macro_exceptions=[], compiler_warnings=[], external_diagnostics=[])
     tool("coccicheck", skip_non_report_rules=True,
          macro_definition_errors=dict(enabled=True, reason="Macro definitions."),
          models=[model("coccicheck", "macros", "macros.h", ""),
                  model("coccicheck", "iterators", "iterators.json", "{}")])
-    tool("cppcheck", enabled=["warning", "style", "performance", "portability", "information"],
+    tool("cppcheck", enabled=["warning", "style", "performance", "portability", "information", "missingInclude"],
          inconclusive=True, check_level="normal", unused_function=dict(enabled=True, reason="Complete sample."),
          profiles=[profile("module", "src", "driver"), profile("reader", "userspace/reader", "programs"),
                    profile("writer", "userspace/writer", "programs")],

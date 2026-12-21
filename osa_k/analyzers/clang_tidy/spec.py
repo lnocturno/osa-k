@@ -27,7 +27,7 @@ def policy_spec():
 
     return PolicySpec(policy.SCHEMA, policy.validate,
                       describe=settings.describe, inventory=inventory,
-                      defaults={"extra_checks": [], "disabled_checks": [], "check_options": [], "macro_exceptions": [], "compiler_warnings": [],
+                      defaults={"check_options": [], "macro_exceptions": [], "compiler_warnings": [],
                                 "anchors": [], "external_diagnostics": [],
                                 "string_compare_functions": [], "checked_functions": []})
 

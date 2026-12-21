@@ -1,5 +1,6 @@
 {
   "scope": "library",
   "coverage_set": "compiled",
-  "coverage": "Configured C files in src."
+  "coverage": "Configured C files in src.",
+  "checks": ["bugprone-sizeof-expression"]
 }

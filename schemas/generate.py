@@ -68,13 +68,17 @@ def config_schema(name, spec):
         fields["models"]["items"]["properties"]["name"] = {"enum": ["macros", "iterators"]}
     if "external_diagnostics" in fields:
         fields["external_diagnostics"]["items"]["properties"]["origin"] = {"enum": list(ORIGINS)}
+    if name == "csa":
+        fields["checkers"].update(minItems=1, uniqueItems=True)
     if name == "clang-tidy":
+        fields["checks"].update(minItems=1, uniqueItems=True)
         fields["compiler_warnings"]["items"]["properties"]["file"] = PROJECT_FILE
         fields["string_compare_functions"].update(uniqueItems=True,
                                                   items={"type": "string", "pattern": "^[a-zA-Z_][a-zA-Z_0-9]*$"})
         fields["checked_functions"].update(uniqueItems=True, items={**TEXT, "not": {"pattern": ";"}})
     if name == "cppcheck":
-        fields["enabled"].update(items={"enum": list(CATEGORIES)}, minItems=1, uniqueItems=True)
+        fields["enabled"].update(items={"enum": list(CATEGORIES)}, contains={"const": "missingInclude"},
+                                 uniqueItems=True)
         advisory = fields["advisories"]["items"]
         advisory["oneOf"] = [{"required": [key]} for key in ("file", "dependency_header")]
         advisory["properties"]["file"] = PROJECT_FILE

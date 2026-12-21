@@ -14,7 +14,8 @@ class ClangApiTest(ManagedProject):
     def test_project_functions_extend_native_checks(self):
         path = self.root / "settings/clang-tidy/config.json"
         config = json.loads(path.read_bytes())
-        config.update(string_compare_functions=["sample_compare", "other_compare"],
+        config.update(checks=["bugprone-suspicious-string-compare", "bugprone-unused-return-value"],
+                      string_compare_functions=["sample_compare", "other_compare"],
                       checked_functions=["^::sample_(get|open)$", "^::other_get$"])
         path.write_text(json.dumps(config))
         source = self.root / "src/unit.c"

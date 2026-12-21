@@ -19,10 +19,9 @@ to search for a release other than the running kernel.
 
 ### Checkpatch
 
-The default configuration enables strict checks, a 100-column limit and
-comparisons with `LINUX_VERSION_CODE` to the left of `KERNEL_VERSION`.
-An explicit `version_comparisons` list replaces this default. Include
-the Linux guard when adding distribution-specific comparisons.
+Set `strict` and `max_line_length` explicitly. List the project's
+[version comparison exceptions](EXCEPTIONS.md) in `version_comparisons`.
+Use an empty list when no version guard needs an exception.
 
 Install Git, Perl and the Linux Checkpatch scripts. Set `CHECKPATCH_PATH`
 to the directory containing `checkpatch.pl` if needed.
@@ -76,8 +75,10 @@ contents, pinning and update cadence. Analyzer runs never invoke `fetch`.
 
 ### Coccinelle
 
-`skip_non_report_rules` defaults to true. Each project explicitly decides
-how to handle standalone macro definition errors and records its reason.
+Choose `skip_non_report_rules` explicitly. A rule that declares virtual
+modes without report mode is recorded as skipped when this is true.
+Otherwise it fails preparation. Each project also decides how to handle
+standalone macro definition errors and records its reason.
 
 Install `spatch` with Python support. Workers use Linux process descriptors
 to wait for any completed job. Both `project probe --analyzer coccicheck`
@@ -142,20 +143,19 @@ argument order. A missing or malformed assignment fails input validation.
 
 Install Clang. Set `CSA_CLANG` to select the executable. CSA analyzes the
 configured compilation units using real kernel and system headers.
-The driver keeps the compiler's defaults and requests `core`, `deadcode`,
-`unix` and `security.insecureAPI.UncheckedReturn`. Add checker families
-with `extra_checkers`, for example `["nullability"]`. Missing families
-fail preparation. Use `osa-k policy show csa` for the configured list
-and `checkers.log` for the active checkers on this version of Clang.
+Specify the checker names or families in `checkers`, for example
+`["core", "unix"]`. OSA-K passes the list to Clang and verifies that
+each entry is active. Clang also enables its own native checkers.
+Use `osa-k policy show csa` for the project list and `checkers.log` for
+the active inventory on this version of Clang.
 
 ### clang-tidy
 
 Install clang-tidy and PyYAML with LibYAML support (`clang-tools-extra` and
 `python3-pyyaml` on Fedora). Set `CLANG_TIDY` to select the executable.
-Inspect the [standard checks](../osa_k/analyzers/clang_tidy/policy.py)
-and use `osa-k policy show clang-tidy` to see the resolved list. Supply
-`extra_checks` for additional C checks. Each `disabled_checks` entry names
-a standard check by `id` and gives a `reason`. The driver requires every
+List the exact checks in `checks`, for example
+`["bugprone-sizeof-expression"]`. Each name must be unique and belong
+to the `bugprone-` or `linuxkernel-` family. The driver requires every
 selected check to appear in the native inventory.
 
 Declare individual C comparison functions and regular expressions for
@@ -303,11 +303,12 @@ path for the diagnostic catalog and every analysis batch, even when
 `PATH` contains relative directories. Keep `*` and `?` out of the checkout path
 because Cppcheck would interpret them as wildcards in suppression patterns.
 
-The default scan uses `exhaustive` and `inconclusive` with `warning`,
-`performance`, `portability`, `style`, `information` and `missingInclude`.
-An explicit `enabled` list selects distinct categories. OSA-K always
-enables `missingInclude`. Every policy must state the `unused_function`
-decision, for example `{"enabled": true, "reason": "The build contains all callers."}`.
+Set `check_level` (`reduced`, `normal` or `exhaustive`) and `inconclusive`
+explicitly. List the selected categories in `enabled`. Include
+`missingInclude` so missing headers cannot silently invalidate coverage.
+The other available categories are `warning`, `performance`, `portability`,
+`style` and `information`. State the `unused_function` decision separately,
+for example `{"enabled": true, "reason": "The build contains all callers."}`.
 When enabled, OSA-K requests `unusedFunction` for the first batch of
 each full profile, including a profile selected
 by a header. An individual C file or a later batch lacks the full call

@@ -6,6 +6,7 @@
   "required": [
     "scope",
     "coverage",
+    "skip_non_report_rules",
     "macro_definition_errors"
   ],
   "properties": {
@@ -49,8 +50,7 @@
       "default": []
     },
     "skip_non_report_rules": {
-      "type": "boolean",
-      "default": true
+      "type": "boolean"
     },
     "macro_definition_errors": {
       "type": "object",

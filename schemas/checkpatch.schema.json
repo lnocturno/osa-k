@@ -5,7 +5,10 @@
   "additionalProperties": false,
   "required": [
     "scope",
-    "coverage"
+    "coverage",
+    "version_comparisons",
+    "strict",
+    "max_line_length"
   ],
   "properties": {
     "scope": {
@@ -68,20 +71,7 @@
             "pattern": "\\S"
           }
         }
-      },
-      "default": [
-        {
-          "codes": [
-            {
-              "name": "LINUX_VERSION_CODE",
-              "constructor": "KERNEL_VERSION",
-              "arity": 3
-            }
-          ],
-          "integers": [],
-          "reason": "Keep the kernel version on the left of comparisons."
-        }
-      ]
+      }
     },
     "logging_calls": {
       "type": "array",
@@ -114,12 +104,10 @@
       "default": []
     },
     "strict": {
-      "type": "boolean",
-      "default": true
+      "type": "boolean"
     },
     "max_line_length": {
-      "type": "integer",
-      "default": 100
+      "type": "integer"
     },
     "disabled_checks": {
       "type": "array",

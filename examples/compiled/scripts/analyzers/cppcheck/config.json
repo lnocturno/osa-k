@@ -1,7 +1,7 @@
 {
   "scope": "library",
   "coverage": "Configured C library sources",
-  "enabled": ["warning", "performance", "portability"],
+  "enabled": ["warning", "performance", "portability", "missingInclude"],
   "inconclusive": false,
   "check_level": "normal",
   "unused_function": {"enabled": false, "reason": "Library callers are outside the project."},
