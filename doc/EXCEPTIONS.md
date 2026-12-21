@@ -246,6 +246,37 @@ physical line, even if it is blank. Standalone `NOLINTBEGIN(CHECK) ; reason` and
 rejected. Native suppression removes diagnostics before export, so the inventory
 counts declarations. A `checkpatch-suppress` comment cannot suppress a clang-tidy warning.
 
+### Clang-tidy macro exceptions
+
+Use `macro_exceptions` to review an expansion while keeping each native
+diagnostic and its notes in the report. Specify the exact enabled check,
+diagnostic message, macro name, definition file and reason. Set `origin`
+to `project` for a file relative to the project root or `kernel` for a
+file relative to one of the current compiler action's kernel trees.
+
+```json
+{
+  "macro_exceptions": [{
+    "id": "bugprone-assignment-in-if-condition",
+    "message": "an assignment within an 'if' condition is bug-prone",
+    "origin": "project",
+    "macro": "READ_VALUE",
+    "file": "include/read.h",
+    "reason": "The statement expression stores the sample in a temporary before returning it."
+  }]
+}
+```
+
+For `bugprone-assignment-in-if-condition`, the last diagnostic note must
+identify the declared macro expansion at the `=` operator in its definition.
+A call such as `if (READ_VALUE(a = b))` still reports the assignment in
+the argument. Missing expansion evidence leaves the warning active.
+An optional `source_pattern` can further restrict the caller.
+
+Other checks require `source_pattern`. The regular expression must match
+at the primary diagnostic offset, and an expansion note must identify the
+named macro in the declared file.
+
 ## Exact Clang diagnostics
 
 CSA and clang-tidy accept `anchors`. Use a project-relative file for

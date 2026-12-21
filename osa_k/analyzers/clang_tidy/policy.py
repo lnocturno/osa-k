@@ -4,9 +4,11 @@ import re
 from typing import NotRequired
 
 from osa_k.analyzers.clang_common.policy import ANCHORS, validate_origins
-from osa_k.policy.schema import validate_paths, validate_project_file
+from osa_k.policy.schema import validate_project_file
 
 from .settings import API_OPTIONS
+
+ASSIGNMENT = "bugprone-assignment-in-if-condition"
 
 SCHEMA = {
     "string_compare_functions": [str],
@@ -15,9 +17,8 @@ SCHEMA = {
     "checks": [str],
     "check_options": [{"name": str, "value": str, "reason": str}],
     "compiler_warnings": [{"id": str, "requires_flag": str, "file": NotRequired[str], "reason": str}],
-    "macro_exceptions": [{"id": str, "message": str, "macro": str,
-                          "source_pattern": str,
-                          "file": str, "reason": str}],
+    "macro_exceptions": [{"id": str, "message": str, "origin": str, "macro": str,
+                          "file": str, "source_pattern": NotRequired[str], "reason": str}],
     "external_diagnostics": [{"origin": str, "reason": str}],
 }
 
@@ -65,13 +66,21 @@ def validate(path, policy, settings, _project):
             raise ValueError(f"{path}: unsupported compiler compatibility warning")
         if not rule["requires_flag"].startswith("-W"):
             raise ValueError(f"{path}: compiler warning requires an original warning flag")
-    for rule in policy["macro_exceptions"]:
-        if (rule["id"] not in policy["checks"] or
-                not re.fullmatch(r"[A-Za-z_]\w*", rule["macro"])):
-            raise ValueError(f"{path}: macro exception requires an enabled check "
-                             "and macro name")
-        validate_paths(path, [rule["file"]])
-        try:
-            re.compile(rule["source_pattern"])
-        except re.error as error:
-            raise ValueError(f"{path}: invalid macro source pattern: {error}") from error
+    for index, rule in enumerate(policy["macro_exceptions"]):
+        validate_macro(f"{path}.macro_exceptions[{index}]", rule, policy["checks"])
+
+
+def validate_macro(path, rule, checks):
+    validate_project_file(path, rule["file"])
+    if rule["origin"] not in {"project", "kernel"}:
+        raise ValueError(f"{path}: expected project or kernel macro origin")
+    if rule["id"] not in checks or not re.fullmatch(r"[A-Za-z_]\w*", rule["macro"], re.ASCII):
+        raise ValueError(f"{path}: macro exception requires an enabled check and macro name")
+    if "source_pattern" not in rule:
+        if rule["id"] != ASSIGNMENT:
+            raise ValueError(f"{path}: missing source_pattern")
+        return
+    try:
+        re.compile(rule["source_pattern"])
+    except re.error as error:
+        raise ValueError(f"{path}: invalid macro source pattern: {error}") from error

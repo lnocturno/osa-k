@@ -104,7 +104,7 @@ def policy_exception_sections(policy):
         ("Kernel header exceptions", policy.get("kernel_exceptions", [])),
         ("Source function exceptions", policy.get("source_exceptions", [])),
         ("Dependency diagnostics", policy.get("diagnostic_dependencies", []) if "profiles" in policy else []),
-        ("Kernel macro exceptions", policy.get("macro_exceptions", [])),
+        ("Macro exceptions", policy.get("macro_exceptions", [])),
         ("Compiler compatibility exceptions", policy.get("compiler_warnings", [])),
         ("Native check tuning", policy.get("check_options", [])),
         ("Non-blocking source rules", policy.get("advisories", [])),

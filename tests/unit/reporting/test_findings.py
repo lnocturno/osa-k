@@ -156,7 +156,7 @@ class FindingsTest(unittest.TestCase):
     def test_tidy_reports_every_matching_policy_in_precedence_order(self):
         warning = dict(id="clang-diagnostic-unused-parameter", requires_flag="-Wextra", reason="First")
         macro = dict(id="bugprone-sizeof-expression", message="test", file="include/test.h",
-                     macro="READ_ONCE", source_pattern="READ_", reason="First")
+                     origin="kernel", macro="READ_ONCE", source_pattern="READ_", reason="First")
         policy = dict(load("clang-tidy"),
                       compiler_warnings=[warning, dict(warning, requires_flag="-Wunused-parameter", reason="Second")],
                       macro_exceptions=[macro, dict(macro, source_pattern="READ_ONCE", reason="Second")])

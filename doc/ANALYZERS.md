@@ -174,6 +174,8 @@ OSA-K appends these lists to the native `StringCompareLikeFunctions`
 and `CheckedFunctions` options using their native separator. The associated
 checks must be enabled. Use `check_options` for other settings. Test the
 actual diagnostics with representative calls when changing API names.
+For warnings in reviewed expansions, see
+[macro exceptions](EXCEPTIONS.md#clang-tidy-macro-exceptions).
 A valid option alone cannot confirm that a function matches.
 
 Both Clang drivers process every selected compilation command by default,

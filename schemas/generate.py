@@ -8,6 +8,7 @@ from osa_k.registry import ANALYZERS
 from osa_k.policy.schema import IDENTIFIER
 from osa_k.analyzers.cppcheck.policy import CATEGORIES
 from osa_k.analyzers.clang_common.policy import ORIGINS
+from osa_k.analyzers.clang_tidy.policy import ASSIGNMENT
 from osa_k.analyzers.cppcheck.settings import BUILD_DEFAULTS, FORCED_INCLUDE, PROFILE_DEFAULTS
 
 HERE = Path(__file__).parent
@@ -73,6 +74,10 @@ def config_schema(name, spec):
     if name == "clang-tidy":
         fields["checks"].update(minItems=1, uniqueItems=True)
         fields["compiler_warnings"]["items"]["properties"]["file"] = PROJECT_FILE
+        macro = fields["macro_exceptions"]["items"]
+        macro["properties"].update(origin={"enum": ["kernel", "project"]}, file=PROJECT_FILE,
+                                   macro={"type": "string", "pattern": "^[a-zA-Z_][a-zA-Z_0-9]*$"})
+        macro["anyOf"] = [{"properties": {"id": {"const": ASSIGNMENT}}}, {"required": ["source_pattern"]}]
         fields["string_compare_functions"].update(uniqueItems=True,
                                                   items={"type": "string", "pattern": "^[a-zA-Z_][a-zA-Z_0-9]*$"})
         fields["checked_functions"].update(uniqueItems=True, items={**TEXT, "not": {"pattern": ";"}})
