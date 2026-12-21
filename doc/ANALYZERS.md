@@ -278,6 +278,38 @@ by a header. An individual C file or a later batch lacks the full call
 context. The policy rejects `all`, `unusedFunction` and comma-separated
 lists in `enabled` to preserve this restriction.
 
+When a dependency calls a static function in a project header, list the
+dependency C file in the consuming profile's `call_context`. For example,
+the following profile checks the library and looks for direct calls from
+one driver compiled for the same target.
+
+```json
+{
+  "name": "core",
+  "roots": ["src", "include"],
+  "build": {"target": "driver", "libraries": ["gnu"]},
+  "call_context": ["vendor/adapter/interrupt.c"]
+}
+```
+
+Set `enable_unused_functions_in_full_project` to `true`. Each entry must
+be a distinct, literal, normalized project-relative C path outside all
+source roots. Choose the smallest set of callers that the build guarantees.
+Exclusions and source aliases are rejected. `diagnostic_dependencies`
+controls diagnostic ownership independently. Remove any corresponding
+native inline exception when adopting call context. A native exception
+prevents OSA-K from observing the finding after the last call disappears.
+
+Call context requires a verified export and a GCC compiler that produces
+located `-fcallgraph-info` graphs. OSA-K runs each matching command
+sequentially in its original working directory, strips output options,
+and writes the probe object and graph into the batch directory. It compares
+the preprocessed bytes with and without the graph options before compiling.
+These options disable ordinary inlining and several interprocedural
+optimizations to retain call sites. LTO is unsupported. Changed input,
+a missing command, a compiler error or an invalid graph makes the run
+incomplete. See [coverage and limitations](COVERAGE.md#cppcheck-call-context).
+
 Run all profiles or select a profile and an optional file. OSA-K passes GCC
 parameters unchanged to the original compiler when probing its builtins,
 ABI and features. An unsupported parameter can fail that probe.

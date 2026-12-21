@@ -149,6 +149,31 @@ completion.
 Only the first batch is eligible for the whole-program `unusedFunction`
 check because later batches can contain a subset of the sources.
 
+### Cppcheck call context
+
+An optional [profile list](ANALYZERS.md#cppcheck) supplies additional
+callers for the first batch of a full profile, including a header selection.
+OSA-K keeps the native Cppcheck input set unchanged. After the primary
+batches complete, it probes **every** exported action for each listed source
+in the profile's target. A bare compilation database cannot prove target
+membership. A file built only for another target is missing here.
+
+The corresponding `sources.json` entry in `compilation.inputs` records
+`call_context.selected` and `completed` as ordered export indices, `missing`
+as required paths and `actions` as attempted probes. These commands do
+not increase translation-unit coverage or satisfy `required_coverage`.
+Failure of a required probe preserves completed primary work and leaves
+the native findings in force. See [report evidence](REPORTS.md#cppcheck-call-evidence).
+
+A positive match requires a direct GCC edge located in the dependency C
+file to a local definition in an owned header. The canonical header path,
+line, column and function name must match the Cppcheck XML location and
+its single symbol. Missing locations, external declarations, recursion,
+indirect calls without a resolved edge and same-name functions elsewhere
+provide no evidence. Optimizations such as forced inlining can erase
+edges. A call in a configuration outside the export cannot be observed.
+Without a matching edge the original diagnostic keeps its existing status.
+
 ## Macro coverage
 
 For completed Coccinelle checks, `sources.json` and the audit expose

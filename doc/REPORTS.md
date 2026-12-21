@@ -187,6 +187,22 @@ has separate `active` and `suppressed` counts and an `occurrences` array.
 Successful display returns 0 even for active findings. Use `report verify`
 for the original verdict. Neither command modifies the report.
 
+### Cppcheck call evidence
+
+A [call context](COVERAGE.md#cppcheck-call-context) decision keeps the
+native XML, native exit and diagnostic fingerprint. The occurrence links
+to a `call_context` declaration with the definition, profile, build target
+and `calls`. Each call identifies an export index, dependency file, caller
+and source coordinates. The audit counts that decision as applied.
+
+The primary batch retains `analysis.xml`, `context-INDEX.ci` and compiler
+stderr. The source inventory records the batch directory, original root,
+header aliases, compiler version, arguments, graph options and SHA-256
+digests of inputs, preprocessing results, XML and graphs. Offline readers
+verify the export, command selection and completion, then replay each
+decision against the recorded XML and graph. This also works for a packed
+run without the original compiler, checkout or build tree.
+
 ## Verify an independent run
 
 Capture the process status and verify the whole invocation before using
@@ -228,8 +244,10 @@ absolute paths are provenance only. A supplied manifest is captured as
 Offline verification reconstructs the expected selected and excluded
 indices from the ordered project paths, targets and saved policy. Dropping
 one command from a repeated source or an entire source fails the check.
-Only an automatically exported database is also available for byte
-verification inside the invocation.
+Automatic exports include the database for byte verification. A Cppcheck
+run with call context also retains a copy of a supplied database in
+`reports/cppcheck/artifacts/context-database.json`. Treat its compiler
+arguments and paths as private build data.
 
 Use separate invocation paths for concurrent checks. Checks that read sources directly and
 checks with an immutable supplied database can use a read-only checkout
