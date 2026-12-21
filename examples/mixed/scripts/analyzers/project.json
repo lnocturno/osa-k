@@ -14,6 +14,7 @@
     }
   ],
   "source_groups": {"shared": ["src/shared.c"]},
+  "coverage_sets": {"compiled": ["shared"]},
   "scopes": {"library": ["src"]},
   "exclude_files": [{"glob": "src/vendor.c", "reason": "Imported dependency."}],
   "build_variables": ["CC"],

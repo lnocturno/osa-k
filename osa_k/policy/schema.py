@@ -30,6 +30,17 @@ def validate_groups(groups):
             raise ValueError(f"Expected a file pattern in coverage group {name!r}")
 
 
+def validate_coverage_sets(groups, sets):
+    if not isinstance(sets, dict) or bool(groups) != bool(sets):
+        raise ValueError("Declare source_groups and coverage_sets together")
+    for name, members in sets.items():
+        validate(members, [str], f"coverage_sets.{name}")
+        if not re.fullmatch(IDENTIFIER, name) or not members or len(members) != len(set(members)):
+            raise ValueError(f"Expected a named coverage set with nonempty, distinct groups: {name!r}")
+        if unknown := set(members) - groups.keys():
+            raise ValueError(f"Unknown coverage groups in {name}: {sorted(unknown)}")
+
+
 def fill_defaults(data, defaults):
     """Expand absent fields only. An explicit null still fails validation."""
     for key, value in defaults.items():
@@ -131,10 +142,12 @@ def validate_selection(path, policy):
                            "exclude_directories": [], "extra_exclusions_env": "", "diagnostic_dependencies": []})
     groups = policy.setdefault("source_groups", {})
     validate_groups(groups)
+    validate_coverage_sets(groups, policy.setdefault("coverage_sets", {}))
     scopes = policy.get("scopes")
     if not isinstance(scopes, dict) or not scopes:
         raise ValueError("Expected project scopes")
-    validate(policy, {**SHARED, "source_groups": dict, "scopes": {key: [str] for key in scopes}}, str(path))
+    validate(policy, {**SHARED, "source_groups": dict, "coverage_sets": dict,
+                      "scopes": {key: [str] for key in scopes}}, str(path))
     if policy["version"] != 1:
         raise ValueError(f"{path}: unsupported project version")
     for key, roots in scopes.items():

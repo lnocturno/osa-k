@@ -17,13 +17,9 @@
       "type": "string",
       "pattern": "\\S"
     },
-    "required_coverage": {
-      "type": "array",
-      "uniqueItems": true,
-      "items": {
-        "type": "string",
-        "pattern": "^[a-z][a-z0-9_-]*$"
-      }
+    "coverage_set": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]*$"
     },
     "source_macros": {
       "type": "array",
