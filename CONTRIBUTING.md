@@ -86,7 +86,8 @@ with test IDs and reasons when available.
 | `incomplete` | 2 | Discovery or runner failure, no tests or at least one skip. Inspect every count before applying a local skip policy. |
 | `interrupted` | 130 or 143 | The runner caught an interrupt or termination signal. |
 
-The [Makefile](Makefile) provides `make lint` and `make self-test`.
+The [Makefile](Makefile) provides `make lint` and `make test`.
+Use `make test RESULT_FILE=path` to collect the same JSON evidence as CI.
 Run them from the checkout with Ruff and the test dependencies on
 `PATH`. They can run independently. For automated checks, keep the
 probe output, test result and console log even when a command fails.
