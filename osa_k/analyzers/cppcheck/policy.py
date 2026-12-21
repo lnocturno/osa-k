@@ -12,7 +12,7 @@ CATEGORIES = ("warning", "performance", "portability", "style", "information", "
 
 SCHEMA = {
     "enabled": [str], "inconclusive": bool, "check_level": str,
-    "enable_unused_functions_in_full_project": bool,
+    "unused_function": {"enabled": bool, "reason": str},
     "advisories": [{"id": str, "file": NotRequired[str], "dependency_header": NotRequired[str],
                     "profiles": [str], "reason": str}],
     "callback_patterns": [{"name": str, "id": str, "file": str, "profiles": [str],
@@ -175,7 +175,9 @@ def validate(path, policy, settings, project):
     enabled = policy["enabled"]
     if not enabled or len(enabled) != len(set(enabled)) or set(enabled).difference(CATEGORIES):
         raise ValueError(f"{path}: enabled requires distinct categories from {', '.join(CATEGORIES)}. "
-                         "Use enable_unused_functions_in_full_project for unusedFunction.")
+                         "Use unused_function for unusedFunction.")
+    if "missingInclude" not in enabled:
+        enabled.append("missingInclude")
     profiles = settings["profiles"]
     validate_profiles(path, policy, profiles, project.ops.targets)
     validate_advisories(path, policy, profiles)

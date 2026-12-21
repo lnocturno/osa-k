@@ -5,8 +5,11 @@ import re
 from osa_k.policy.models import named_models
 from osa_k.policy.schema import fill_defaults, validate, validate_project_file
 
+from .policy import CATEGORIES
+
 OPTIONS = ("--inline-suppr",)
 POLICY_DEFAULTS = {
+    "enabled": list(CATEGORIES), "inconclusive": True, "check_level": "exhaustive",
     "advisories": [], "callback_patterns": [], "omitted_system_headers": [],
     "unmatched_inline_advice": {"enabled": False, "reason": "Unmatched suppressions remain blocking."},
 }

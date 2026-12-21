@@ -20,7 +20,7 @@ class CppcheckDefaultsTest(unittest.TestCase):
         self.path = copy_config(self.root) / "cppcheck/config.json"
         self.schema = Draft202012Validator(json.loads((KIT / "schemas/cppcheck.schema.json").read_bytes()))
         self.config = dict(scope="sources", coverage="Project sources", enabled=["warning"],
-                           check_level="normal", inconclusive=False, enable_unused_functions_in_full_project=False,
+                           check_level="normal", inconclusive=False, unused_function=dict(enabled=False, reason="External API."),
                            profiles=[dict(name="driver", roots=["src"], build=dict(target="driver", libraries=["gnu"])),
                                      dict(name="app", roots=["userspace/reader"], build=dict(target="programs",
                                                                                     libraries=["gnu"]))])

@@ -4,7 +4,7 @@
   "enabled": ["warning", "performance", "portability"],
   "inconclusive": false,
   "check_level": "normal",
-  "enable_unused_functions_in_full_project": false,
+  "unused_function": {"enabled": false, "reason": "Library callers are outside the project."},
   "profiles": [
     {
       "name": "core",

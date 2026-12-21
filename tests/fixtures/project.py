@@ -86,16 +86,16 @@ def copy_config(root, directory=CONFIG):
          disabled_checks=[dict(id=name, reason="Fixture exception.")
                           for name in ("NEW_TYPEDEFS", "AVOID_BUG", "SPDX_LICENSE_TAG")],
          macro_body_layouts=[], line_layouts=[])
-    tool("csa", checkers=["core", "unix"],
+    tool("csa",
          external_diagnostics=[dict(origin="kernel", reason="External headers.")])
-    tool("clang-tidy", checks=["bugprone-sizeof-expression"],
+    tool("clang-tidy",
          check_options=[], macro_exceptions=[], compiler_warnings=[], external_diagnostics=[])
     tool("coccicheck", skip_non_report_rules=True,
          macro_definition_errors=dict(enabled=True, reason="Macro definitions."),
          models=[model("coccicheck", "macros", "macros.h", ""),
                  model("coccicheck", "iterators", "iterators.json", "{}")])
     tool("cppcheck", enabled=["warning", "style", "performance", "portability", "information"],
-         inconclusive=True, check_level="normal", enable_unused_functions_in_full_project=True,
+         inconclusive=True, check_level="normal", unused_function=dict(enabled=True, reason="Complete sample."),
          profiles=[profile("module", "src", "driver"), profile("reader", "userspace/reader", "programs"),
                    profile("writer", "userspace/writer", "programs")],
          advisories=[], unmatched_inline_advice=dict(enabled=True, reason="Inactive code."),

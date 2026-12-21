@@ -1,5 +1,4 @@
 {
   "scope": "library",
-  "coverage": "Configured C files in src.",
-  "checks": ["bugprone-sizeof-expression"]
+  "coverage": "Configured C files in src."
 }
