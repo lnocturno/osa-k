@@ -156,8 +156,9 @@ The final progress counter must show completion. A single input can
 omit the counter if Cppcheck announces that input and all other
 completion checks pass. An explicit incomplete counter always blocks
 completion.
-Only the first batch is eligible for the whole-program `unusedFunction`
-check because later batches can contain a subset of the sources.
+When `enabled` includes `unusedFunction`, only the first batch of a full
+profile runs this whole-program check. Later batches can contain a subset
+of the sources.
 
 ## Macro coverage
 

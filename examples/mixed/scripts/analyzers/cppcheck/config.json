@@ -5,7 +5,6 @@
   "enabled": ["warning", "performance", "portability", "missingInclude"],
   "inconclusive": false,
   "check_level": "normal",
-  "unused_function": {"enabled": false, "reason": "Library callers are outside the project."},
   "profiles": [
     {"name": "driver", "roots": ["src"], "build": {"target": "ks", "libraries": ["gnu"]}},
     {"name": "app", "roots": ["src"], "build": {"target": "us", "libraries": ["gnu"], "source_inventory": "target"}}

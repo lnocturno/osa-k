@@ -16,7 +16,7 @@ def policy_spec():
 
     return PolicySpec(policy.SCHEMA, policy.validate, inventory=inventory,
                       native_config=policy.checkpatch_config,
-                      defaults={"logging_calls": [],
+                      defaults={"version_comparisons": [], "logging_calls": [],
                                 "disabled_checks": [], "macro_body_layouts": [], "line_layouts": []})
 
 

@@ -115,6 +115,14 @@ int main(void)
                 self.assertIn("[unusedFunction]", self.read_log())
                 self.assertNotIn("passed with advisories", result.stderr)
 
+        config = self.isolated_settings() / "cppcheck/config.json"
+        policy = json.loads(config.read_bytes())
+        policy["enabled"].remove("unusedFunction")
+        config.write_text(json.dumps(policy))
+        result = self.run_driver(DRIVER, env=env)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertNotIn("[unusedFunction]", self.read_log())
+
     def test_shared_headers_do_not_grant_unused_function_advice(self):
         self.userspace_sources()
         for name, expected in (("src/include/uapi/sample.h", 1),

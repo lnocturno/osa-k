@@ -19,9 +19,10 @@ to search for a release other than the running kernel.
 
 ### Checkpatch
 
-Set `strict` and `max_line_length` explicitly. List the project's
-[version comparison exceptions](EXCEPTIONS.md) in `version_comparisons`.
-Use an empty list when no version guard needs an exception.
+Set `strict` and `max_line_length` explicitly. The optional
+`version_comparisons` list declares the project's
+[version comparison exceptions](EXCEPTIONS.md). Omitting the list
+grants no exceptions.
 
 Install Git, Perl and the Linux Checkpatch scripts. Set `CHECKPATCH_PATH`
 to the directory containing `checkpatch.pl` if needed.
@@ -307,13 +308,14 @@ Set `check_level` (`reduced`, `normal` or `exhaustive`) and `inconclusive`
 explicitly. List the selected categories in `enabled`. Include
 `missingInclude` so missing headers cannot silently invalidate coverage.
 The other available categories are `warning`, `performance`, `portability`,
-`style` and `information`. State the `unused_function` decision separately,
-for example `{"enabled": true, "reason": "The build contains all callers."}`.
-When enabled, OSA-K requests `unusedFunction` for the first batch of
-each full profile, including a profile selected
-by a header. An individual C file or a later batch lacks the full call
-context. The policy rejects `all`, `unusedFunction` and comma-separated
-lists in `enabled` to preserve this restriction.
+`style`, `information` and `unusedFunction`. List each category once.
+The policy rejects `all` and comma-separated entries.
+
+Include `unusedFunction` in `enabled` to check for unused functions.
+OSA-K passes it only to the first batch of each full profile, including
+a profile selected by a header. An individual C file or a later batch
+lacks the full call context. Omit the category if external callers
+are missing from the analyzed sources.
 
 Run all profiles or select a profile and an optional file. OSA-K passes GCC
 parameters unchanged to the original compiler when probing its builtins,

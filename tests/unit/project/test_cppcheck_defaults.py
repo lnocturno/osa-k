@@ -20,7 +20,7 @@ class CppcheckDefaultsTest(unittest.TestCase):
         self.path = copy_config(self.root) / "cppcheck/config.json"
         self.schema = Draft202012Validator(json.loads((KIT / "schemas/cppcheck.schema.json").read_bytes()))
         self.config = dict(scope="sources", coverage="Project sources", enabled=["warning", "missingInclude"],
-                           check_level="normal", inconclusive=False, unused_function=dict(enabled=False, reason="External API."),
+                           check_level="normal", inconclusive=False,
                            profiles=[dict(name="driver", roots=["src"], build=dict(target="driver", libraries=["gnu"])),
                                      dict(name="app", roots=["userspace/reader"], build=dict(target="programs",
                                                                                     libraries=["gnu"]))])
@@ -61,9 +61,12 @@ class CppcheckDefaultsTest(unittest.TestCase):
                     self.resolve(self.config)
 
     def test_requested_categories_and_level_are_preserved(self):
-        policy = self.resolve(self.config)["configured_policy"]
-        for key in ("enabled", "inconclusive", "check_level", "unused_function"):
-            self.assertEqual(policy[key], self.config[key])
+        for enabled in (["warning", "missingInclude"], ["unusedFunction", "warning", "missingInclude"]):
+            self.config["enabled"] = enabled
+            self.schema.validate(self.config)
+            policy = self.resolve(self.config)["configured_policy"]
+            for key in ("enabled", "inconclusive", "check_level"):
+                self.assertEqual(policy[key], self.config[key])
 
     def test_missing_include_coverage_must_be_explicit(self):
         self.config["enabled"] = ["warning"]
@@ -73,13 +76,12 @@ class CppcheckDefaultsTest(unittest.TestCase):
 
     def test_defaults_do_not_hide_invalid_fields(self):
         for level, fields in [
-            ("policy", dict(unused_function={"enabled": False})),
-            ("policy", dict(unused_function={"enabled": True, "reason": " "})),
+            ("policy", dict(unused_function={"enabled": True, "reason": "All callers are known."})),
             ("policy", dict(enable_unused_functions_in_full_project=True)),
-            ("policy", dict(enabled=[])), ("policy", dict(enabled=["all"])),
-            ("policy", dict(enabled=["warning", "unusedFunction"])),
-            ("policy", dict(enabled=["warning,unusedFunction"])),
-            ("policy", dict(enabled=["style", "style"])),
+            ("policy", dict(enabled=[])), ("policy", dict(enabled=["missingInclude", "all"])),
+            ("policy", dict(enabled=["missingInclude", "unusedFunction", "unusedFunction"])),
+            ("policy", dict(enabled=["missingInclude", "warning,unusedFunction"])),
+            ("policy", dict(enabled=["missingInclude", "style", "style"])),
             ("profile", dict(name="lib/debug")), ("profile", dict(name="Lib")),
             ("policy", dict(advisories=None)), ("policy", dict(callback_paterns=[])),
             ("policy", dict(unmatched_inline_advice={"enabled": True})),

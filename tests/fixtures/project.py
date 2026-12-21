@@ -82,7 +82,7 @@ def copy_config(root, directory=CONFIG):
 
     tool("sparse", "module")
     tool("smatch", "module")
-    tool("checkpatch", strict=True, max_line_length=100, version_comparisons=[],
+    tool("checkpatch", strict=True, max_line_length=100,
          disabled_checks=[dict(id=name, reason="Fixture exception.")
                           for name in ("NEW_TYPEDEFS", "AVOID_BUG", "SPDX_LICENSE_TAG")],
          macro_body_layouts=[], line_layouts=[])
@@ -94,8 +94,9 @@ def copy_config(root, directory=CONFIG):
          macro_definition_errors=dict(enabled=True, reason="Macro definitions."),
          models=[model("coccicheck", "macros", "macros.h", ""),
                  model("coccicheck", "iterators", "iterators.json", "{}")])
-    tool("cppcheck", enabled=["warning", "style", "performance", "portability", "information", "missingInclude"],
-         inconclusive=True, check_level="normal", unused_function=dict(enabled=True, reason="Complete sample."),
+    tool("cppcheck", enabled=["warning", "style", "performance", "portability", "information",
+                              "missingInclude", "unusedFunction"],
+         inconclusive=True, check_level="normal",
          profiles=[profile("module", "src", "driver"), profile("reader", "userspace/reader", "programs"),
                    profile("writer", "userspace/writer", "programs")],
          advisories=[], unmatched_inline_advice=dict(enabled=True, reason="Inactive code."),

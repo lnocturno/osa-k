@@ -6,7 +6,6 @@
   "required": [
     "scope",
     "coverage",
-    "version_comparisons",
     "strict",
     "max_line_length"
   ],
@@ -71,7 +70,8 @@
             "pattern": "\\S"
           }
         }
-      }
+      },
+      "default": []
     },
     "logging_calls": {
       "type": "array",

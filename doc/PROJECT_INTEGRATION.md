@@ -227,12 +227,13 @@ policy stores `required_coverage` as a map from selected names to patterns,
 so it can be checked without the project checkout.
 
 Projects choose their [analyzer settings](ANALYZERS.md) explicitly.
-Checkpatch requires `strict`, `max_line_length` and `version_comparisons`.
+Checkpatch requires `strict` and `max_line_length`. Omit `version_comparisons`
+when no version comparison needs an exception.
 Coccinelle requires the decision on rules without report mode.
 Supply the complete requested checker lists for CSA and clang-tidy.
-Cppcheck requires the categories, analysis level, inconclusive mode
-and unused-function decision. Optional fields such as external diagnostics
-and clang-tidy options can be omitted when empty. Use
+Cppcheck requires the categories, analysis level and inconclusive mode.
+Optional fields such as external diagnostics and clang-tidy options
+can be omitted when empty. Use
 `policy show --format json` to see the expanded settings. Use
 [build expectations](PROJECT_OPS.md#required-build-sources) to detect loss
 of a particular file within a group for the selected build configuration.
@@ -298,10 +299,10 @@ The [Cppcheck schema](../schemas/cppcheck.schema.json) allows these omissions.
 | Profile build | Empty `include_dirs`, `undefines` and `source_macros`. No forced include. |
 
 Omit the whole optional field to use its default. Unknown keys, nulls and
-partial objects fail validation. Keep the requested checks, analysis level,
-inconclusive mode and unused-function policy explicit. The saved `policy.json`
-includes expanded settings in `configured_policy` and resolved build settings
-in `tool_setup.profiles`.
+partial objects fail validation. List the requested checks in `enabled`,
+including `unusedFunction` when appropriate for a [full profile](ANALYZERS.md#cppcheck).
+The saved `policy.json` includes the requested categories in `configured_policy`
+and resolved build settings in `tool_setup.profiles`.
 
 Group directories belonging to one program into a single Cppcheck
 profile. This keeps whole-program checks together across its source roots.
