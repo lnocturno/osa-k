@@ -253,6 +253,8 @@ diagnostic and its notes in the report. Specify the exact enabled check,
 diagnostic message, macro name, definition file and reason. Set `origin`
 to `project` for a file relative to the project root or `kernel` for a
 file relative to one of the current compiler action's kernel trees.
+The definition and the configured path must resolve to the same file
+inside the declared tree.
 
 ```json
 {
@@ -270,7 +272,8 @@ file relative to one of the current compiler action's kernel trees.
 For `bugprone-assignment-in-if-condition`, the last diagnostic note must
 identify the declared macro expansion at the `=` operator in its definition.
 A call such as `if (READ_VALUE(a = b))` still reports the assignment in
-the argument. Missing expansion evidence leaves the warning active.
+the argument. If the last note lacks a location, an earlier expansion
+cannot justify the exception and the warning stays active.
 An optional `source_pattern` can further restrict the caller.
 
 Other checks require `source_pattern`. The regular expression must match

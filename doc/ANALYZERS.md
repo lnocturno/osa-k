@@ -530,8 +530,9 @@ time. Check coverage and findings before accepting a faster run.
 
 CSA, clang-tidy and Cppcheck require a compilation database. The project
 can provide it through [ProjectOps](PROJECT_OPS.md) or you can pass
-`--compile-commands FILE`. For multiple targets, include `--compile-manifest FILE`
-with the JSON response from the same export. Relative paths start at the
+`--compile-commands FILE`. Include `--compile-manifest FILE` from the same
+export for multiple targets or for a full scan with
+[required build sources](PROJECT_OPS.md#required-build-sources). Relative paths start at the
 caller's working directory. Regenerate both files when sources, headers
 or build settings change.
 
