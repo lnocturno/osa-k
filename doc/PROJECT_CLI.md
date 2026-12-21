@@ -24,8 +24,8 @@ osa-k project compile-commands [--root DIR] [--config-dir DIR] [--project NAME]
 
 For `plan`, `probe` and `run`, include a manifest with a supplied database
 whenever the project declares multiple targets, even if you select just
-one. See [the export requirements](#share-one-export-across-jobs) for
-single-target projects. `verify-commands` always checks a pair.
+one. A full compilation scan with [required build sources](PROJECT_OPS.md#required-build-sources)
+also needs the manifest for a single target. `verify-commands` always checks a pair.
 
 Text is the default. With `--format json`, capture stdout and stderr separately.
 On exit 0 stdout contains one JSON object. Worker console output and
@@ -189,7 +189,10 @@ until the run can use the project's `SMATCH_DATA_DIR`.
 
 The probe never calls a build operation or performs analysis. Supplied
 databases go through the driver's target and command selection, including
-compiler lookup for Cppcheck. Generated compiler inputs, context returned
+compiler lookup for Cppcheck. For a full scan with a supplied manifest,
+the probe checks that the selected inputs cover the required sources in
+each target. Multiple profiles may contribute to the same target.
+Generated compiler inputs, context returned
 by the project and the native kernel checker trial must wait for execution.
 A successful probe cannot guarantee a successful analysis.
 
@@ -299,8 +302,10 @@ publication, require a new successful invocation.
 
 `--compile-manifest` requires `--compile-commands`. Projects with multiple
 targets must supply both for external databases, even for a single target
-selection. With zero or one target, a bare database can still be used
-subject to [profile inventory checks](PROJECT_INTEGRATION.md#supply-compiler-context).
+selection. A single target also needs both for a full scan when
+`build_context` declares `required_source_targets`. Otherwise, projects with
+zero or one target may use a bare database subject to
+[profile inventory checks](PROJECT_INTEGRATION.md#supply-compiler-context).
 Consumers check the manifest against the configured project, target map,
 requested scope, producer project revision when known, registration digest,
 ordered sources, action counts and exact database bytes. The original

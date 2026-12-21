@@ -361,7 +361,8 @@ Keep generated headers available while the drivers run. Build dependencies
 belong to the project.
 
 `--compile-commands FILE` supplies one database for every selected profile.
-With multiple targets, also pass `--compile-manifest FILE`.
+Also pass `--compile-manifest FILE` for multiple targets or a full scan
+with [required build sources](PROJECT_OPS.md#required-build-sources).
 Relative paths start in the caller's working directory. Supply both files
 on the command line for a shared external export. Otherwise OSA-K requests
 one export. Active profiles that use different targets share an `all`

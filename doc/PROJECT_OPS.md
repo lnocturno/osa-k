@@ -103,7 +103,9 @@ could be the following object.
 Return exactly one list of distinct repository-relative paths per
 declared target, including an empty list when the build requires none.
 Omit `required_sources` when no targets request this check. A missing
-target or invalid path fails preparation. Each exported target must have
+target or invalid path fails preparation. The producer resolves symbolic
+links inside the project before recording paths. Two aliases for one file
+in the same target count as a duplicate. Each exported target must have
 a command for every required path. OSA-K records the lists in the bound
 producer, so a supplied export needs no second call to `build_context`.
 [Full scans](COVERAGE.md#source-inventory) check completion separately.
