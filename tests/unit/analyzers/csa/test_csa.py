@@ -17,7 +17,7 @@ from osa_k.analyzers.clang_common.compilation import kernel_roots
 from osa_k.compilation.selection import select_commands
 from osa_k.analyzers.clang_common.execution import verify_records
 from osa_k.analyzers.csa.diagnostics import classify, findings
-from osa_k.analyzers.csa.driver import check
+from osa_k.analyzers.csa.driver import check, prepare
 from osa_k.analyzers.csa.exceptions import (
     active_calls,
     matching_exceptions,
@@ -28,6 +28,7 @@ from tests.fixtures.project import (
     load,
     project,
     read_database,
+    write_executable,
 )
 
 
@@ -59,6 +60,16 @@ class CsaTest(unittest.TestCase):
         data = {"clang_version": "test", "diagnostics": list(diagnostics),
                 "files": [str(self.source)]}
         self.plist.write_bytes(plistlib.dumps(data))
+
+    def test_successful_checker_listing_must_include_every_requested_family(self):
+        clang = self.root / "clang"
+        write_executable(clang, 'print("core.NullDereference\\nunix.Malloc")')
+        ctx = replace(project(self.root, "csa", rules={"checkers": ["core", "unix", "nullability"]}),
+                      binary=str(clang))
+        with self.assertRaisesRegex(ValueError, "checker configuration is unavailable"):
+            prepare(ctx, self.records, {})
+        self.assertEqual((self.records / "checkers.log").read_text().splitlines(),
+                         ["core.NullDereference", "unix.Malloc"])
 
     def test_cross_target_and_output_normalization(self):
         compiler = self.root / "aarch64-linux-gnu-gcc"
