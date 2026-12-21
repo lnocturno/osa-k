@@ -67,6 +67,7 @@ strict and duplicate keys fail validation.
 | `targets` | Map from compilation target names to `kernel` or `userspace`. Required for `compile_commands` and [Cppcheck](#supply-compiler-context). |
 | `scopes` | Map each scope name to a nonempty list of repository-relative directories. Use `.` for the whole tree. |
 | `source_groups` | Map names to repository-relative file patterns for [required coverage](#enable-tools). |
+| `coverage_sets` | Name the groups each kind of full scan must cover. Declare together with `source_groups`. |
 | `source_suffixes` | A nonempty subset of `.c` and `.h`. Both are selected by default. |
 | `exclude_files` | Optional list of repository-relative `glob` patterns, each with a `reason`. |
 | `exclude_directories` | Optional list of directory exclusions. Give each a `reason` and exactly one of `path` or `glob`. |
@@ -200,17 +201,22 @@ Define groups once in `project.json` using lowercase identifiers.
   "source_groups": {
     "driver": ["src/core/*.c"],
     "tests": ["**/kunit/**/*.c", "tests/unit/*.c"]
+  },
+  "coverage_sets": {
+    "sources": ["driver", "tests"],
+    "module": ["driver"]
   }
 }
 ```
 
-In each analyzer's `config.json`, select the groups it must cover.
+In each analyzer's `config.json`, choose a set independently of its source scope.
 
 ```json
-{"required_coverage": ["driver", "tests"]}
+{"coverage_set": "sources"}
 ```
 
-Omitting this list selects no groups. Unknown or repeated names fail
+A project can omit both maps if it has no group requirements. With sets
+declared, each analyzer must select one. Unknown and repeated names fail
 validation. Groups never add inputs or override source exclusions.
 Each group needs at least one completed
 project-relative path matching one whole-path glob. A missing group makes
@@ -221,9 +227,10 @@ policy stores `required_coverage` as a map from selected names to patterns,
 so it can be checked without the project checkout.
 
 Omit empty lists for Checkpatch exceptions, CSA external diagnostics and
-clang-tidy options, exceptions and external diagnostics. Omitted clang-tidy
-`api_options` defaults to an empty object. These defaults add no suppressions.
-Use `policy show --format json` to see the expanded settings.
+clang-tidy options, exceptions and external diagnostics. Use
+`policy show --format json` to see the expanded settings. Use
+[build expectations](PROJECT_OPS.md#required-build-sources) to detect loss
+of a particular file within a group for the selected build configuration.
 
 Use the [per-tool JSON Schemas](../schemas/) for editor validation. For example
 `schemas/cppcheck.schema.json` describes `cppcheck/config.json` before OSA-K
@@ -235,7 +242,7 @@ between files and other semantic checks.
 | Checkpatch | [Checkpatch options](../examples/source/scripts/analyzers/checkpatch/config.json) and a native checkpatch.pl installation. |
 | Coccinelle | [Reporting options](../examples/source/scripts/analyzers/coccicheck/config.json) and a rule tree or selected rule. Register `macros` and `iterators` independently as needed. |
 | CSA | [Checker families and external diagnostics](../examples/compiled/scripts/analyzers/csa/config.json). Models can identify project headers that supply contracts. |
-| clang-tidy | [Checks and options](../examples/compiled/scripts/analyzers/clang-tidy/config.json), including an `api_options` object and [compiler warning exceptions](ANALYZERS.md#compiler-warning-exceptions). |
+| clang-tidy | [Standard checks, project extensions](ANALYZERS.md#clang-tidy) and [compiler warning exceptions](ANALYZERS.md#compiler-warning-exceptions). |
 | Cppcheck | Each [profile](../examples/compiled/scripts/analyzers/cppcheck/config.json) requires `name`, a nonempty `roots` list and a `build` object with a `target` and nonempty `libraries`. Library or forced-include references resolve named models. |
 | Sparse | [Module scope](../examples/kbuild/scripts/analyzers/sparse/config.json) and `kbuild_check`. |
 | Smatch | [Module scope](../examples/kbuild/scripts/analyzers/smatch/config.json), `kbuild_check` and installed model data. The project can extend individual models. |
