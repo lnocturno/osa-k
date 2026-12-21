@@ -6,6 +6,7 @@
   "required": [
     "version", "name", "analyzers", "scopes"
   ],
+  "dependentRequired": {"source_groups": ["coverage_sets"], "coverage_sets": ["source_groups"]},
   "if": {
     "anyOf": [
       {"required": ["analyzers"], "properties": {"analyzers": {"contains": {"const": "cppcheck"}}}},
@@ -67,6 +68,13 @@
     "build_variables": {
       "type": "array", "uniqueItems": true,
       "items": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"}
+    },
+    "coverage_sets": {
+      "type": "object", "propertyNames": {"pattern": "^[a-z][a-z0-9_-]*$"},
+      "additionalProperties": {
+        "type": "array", "minItems": 1, "uniqueItems": true,
+        "items": {"type": "string", "pattern": "^[a-z][a-z0-9_-]*$"}
+      }
     },
     "source_groups": {
       "type": "object", "propertyNames": {"pattern": "^[a-z][a-z0-9_-]*$"},

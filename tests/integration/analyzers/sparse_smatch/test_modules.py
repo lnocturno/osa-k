@@ -166,8 +166,9 @@ subprocess.run([*sys.argv[2:], "../shared.c"], cwd=module, check=True)
         manifest = path.parents[1] / "project.json"
         project = json.loads(manifest.read_bytes())
         project["source_groups"] = {"core": ["src/core/**"], "tests": ["**/kunit/*.c"]}
+        project["coverage_sets"] = {"module": ["core", "tests"]}
         manifest.write_text(json.dumps(project))
-        config["required_coverage"] = ["core", "tests"]
+        config["coverage_set"] = "module"
         path.write_text(json.dumps(config))
         for args, status in [((), 2), (("src/core/sample.c",), 0)]:
             run = self.root / f"report-{status}"

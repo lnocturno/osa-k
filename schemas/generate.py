@@ -54,8 +54,7 @@ def profile_build():
 def config_schema(name, spec):
     # The on-disk configuration precedes model extraction and shared scope expansion.
     fields = {"scope": TEXT, "coverage": TEXT}
-    fields["required_coverage"] = {"type": "array", "uniqueItems": True,
-                                   "items": {"type": "string", "pattern": f"^{IDENTIFIER}$"}}
+    fields["coverage_set"] = {"type": "string", "pattern": f"^{IDENTIFIER}$"}
     fields.update({key: describe(value) for key, value in spec.schema.items()})
     if spec.models:
         # Project model descriptions may include tool-specific metadata.
@@ -90,7 +89,7 @@ def config_schema(name, spec):
         profiles["items"]["required"].append("build")
         with_defaults(profiles["items"], PROFILE_DEFAULTS)
         fields["check_level"] = {"enum": ["reduced", "normal", "exhaustive"]}
-    schema = structure(fields, optional=("models", "required_coverage"))
+    schema = structure(fields, optional=("models", "coverage_set"))
     with_defaults(schema, spec.defaults)
     return {"$schema": "https://json-schema.org/draft/2020-12/schema",
             "title": f"OSA-K {name} configuration v1", **schema}

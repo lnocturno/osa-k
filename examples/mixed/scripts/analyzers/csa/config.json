@@ -1,5 +1,5 @@
 {
   "scope": "library",
-  "required_coverage": ["shared"],
+  "coverage_set": "compiled",
   "coverage": "Configured C files in src."
 }

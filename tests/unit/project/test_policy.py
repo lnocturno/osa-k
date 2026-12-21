@@ -195,16 +195,27 @@ class PolicyTest(unittest.TestCase):
             with self.subTest(groups=groups), self.assertRaises(ValueError):
                 discover(self.root)
         groups = {"core": ["src/*.c"], "test": ["tests/**/*.c"]}
-        manifest.write_text(json.dumps(dict(project, source_groups=groups)))
-        for required in (["typo"], ["core", "core"], [1], None):
-            self.change("sparse", required_coverage=required)
-            with self.subTest(required=required), self.assertRaises(ValueError):
+        project["source_groups"] = groups
+        for sets in (None, {}, {"bad": []}, {"upperCase": ["core"]}, {"bad": ["typo"]},
+                     {"bad": ["core", "core"]}, {"bad": [1]}):
+            manifest.write_text(json.dumps(dict(project, coverage_sets=sets)))
+            with self.subTest(sets=sets), self.assertRaises(ValueError):
+                discover(self.root)
+        manifest.write_text(json.dumps(dict(project, coverage_sets={"module": ["core"]})))
+        for selector in ("typo", ["module"], None):
+            self.change("sparse", coverage_set=selector)
+            with self.subTest(selector=selector), self.assertRaises(ValueError):
                 policies.resolve("sparse", self.root)
-        self.change("sparse", required_coverage=["core"])
+        self.change("sparse", coverage_set="module")
         rules = policies.resolve("sparse", self.root).rules
         self.assertEqual(rules["required_coverage"], {"core": groups["core"]})
         self.assertNotIn("source_groups", rules)
-        self.assertEqual(policies.resolve("smatch", self.root).rules["required_coverage"], {})
+        self.assertNotIn("coverage_sets", rules)
+        with self.assertRaisesRegex(ValueError, "coverage_set"):
+            policies.resolve("smatch", self.root)
+        self.change("smatch", coverage_set="module", required_coverage=["core"])
+        with self.assertRaisesRegex(ValueError, "required_coverage"):
+            policies.resolve("smatch", self.root)
 
     def test_analyzer_scopes_are_independent_and_drive_selection(self):
         source = self.root / "src/core/sample.c"
