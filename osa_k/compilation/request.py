@@ -67,8 +67,8 @@ def acquire(ctx, result):
     scope = next(iter(targets)) if len(targets) == 1 else "all"
     path = Path(request.database)
     try:
-        commands = bind(ctx.project, path, manifest=request.manifest, scope=scope,
-                        evidence=ctx.sources.input_sha256)
+        commands, ctx.sources.required_sources = bind(
+            ctx.project, path, manifest=request.manifest, scope=scope, evidence=ctx.sources.input_sha256)
     except (OSError, ValueError) as error:
         result["failures"].append(str(error))
         return {}

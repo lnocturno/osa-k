@@ -9,6 +9,7 @@ import tempfile
 
 from osa_k import SCHEMA_VERSION
 from osa_k.integration import requirements
+from osa_k.integration.coverage import check_target_inputs, source_targets, validate_sources
 from osa_k.reporting.metadata import configuration, probe, tool_assets
 from osa_k.registry import ANALYZERS
 from osa_k.runtime.process import ToolError, required_tool
@@ -139,6 +140,9 @@ def probe_resources(project, check, selection, executable, identity, row):
                               compilation=check.compilation, process=Metadata(paths, executable, analyzer))
         if spec.probe:
             row["resources"] = spec.probe(ctx, selection)
+        if check.compilation.manifest and selection.record() == {"mode": "full"}:
+            validate_sources(ctx.sources.required_sources, source_targets(project.ops.commands))
+            check_target_inputs(ctx.sources.required_sources, ctx.sources.compilations)
         if not errors:
             row["observed_sha256"] = observed(ctx, paths, row["resources"], identity, selection)
     except requirements.MissingDependency as error:

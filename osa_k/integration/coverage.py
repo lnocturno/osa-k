@@ -7,18 +7,31 @@ def source_targets(commands):
     return commands.get("build_context", {}).get("required_source_targets", [])
 
 
-def validate_sources(required, targets):
+def validate_sources(required, targets, *, root=None):
+    """Resolve paths at the producer only. Offline readers use the recorded names."""
     validate(required, {name: [str] for name in targets}, "required_sources")
+    checked = {}
     for target, paths in required.items():
-        if len(set(paths)) != len(paths):
-            raise ValueError(f"Duplicate required source for {target}")
         for path in paths:
             validate_project_file("required_sources", path)
+        if root is not None:
+            paths = [(root / path).resolve().relative_to(root).as_posix() for path in paths]
+        if len(set(paths)) != len(paths):
+            raise ValueError(f"Duplicate required source for {target}")
+        checked[target] = paths
+    return checked
 
 
 def require_sources(target, paths, observed):
     if missing := sorted(set(paths).difference(observed)):
         raise ValueError(f"Missing required sources for {target}: " + ", ".join(missing))
+
+
+def check_target_inputs(required, inputs):
+    """Combine profiles within a target without pooling different targets."""
+    for target, paths in required.items():
+        require_sources(target, paths, (path for row in inputs if row["target"] == target
+                                        for path in row["sources"]))
 
 
 def check_export_sources(export):
@@ -43,9 +56,7 @@ def check_completed_sources(run, sources, policy, family):
     if family == "compilation":
         if not run["compilation"]["manifest"]:
             raise ValueError("Required sources need a verified compiler export")
-        for target, paths in required.items():
-            require_sources(target, paths, (path for row in sources["compilation"]["inputs"]
-                                            if row["target"] == target for path in row["sources"]))
+        check_target_inputs(required, sources["compilation"]["inputs"])
     else:
         for target, paths in required.items():
             if project["targets"][target] == "kernel":
