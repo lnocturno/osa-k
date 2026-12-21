@@ -65,14 +65,16 @@ def findings(path, log, entry):
         directory = Path(entry["directory"])
         if Path(row["BuildDirectory"]).resolve() != directory:
             raise ValueError("Diagnostic build directory differs from the selected command")
+        notes = row.get("Notes", [])
         result.append(
             dict(
                 location(row["DiagnosticMessage"], directory),
                 checker=row["DiagnosticName"],
                 level=row["Level"],
+                final_note_located=bool(notes and notes[-1].get("FilePath")),
                 notes=[
                     location(note, directory)
-                    for note in row.get("Notes", [])
+                    for note in notes
                     if note.get("FilePath")
                 ],
             )
@@ -134,12 +136,15 @@ def matches_macro(item, row, root, kernel):
     if row["checker"] == ASSIGNMENT:
         # A caller's assignment also lists the wrapper. Require the final
         # expansion to point at the actual '=' inside the reviewed macro.
-        if not notes or not source_bytes(notes[-1]["file"]).startswith(b"=", notes[-1]["offset"]):
+        if not row["final_note_located"]:
+            return False
+        if not source_bytes(notes[-1]["file"]).startswith(b"=", notes[-1]["offset"]):
             return False
         notes = notes[-1:]
     return any(
         note["message"] == f"expanded from macro '{item['macro']}'"
-        and any(Path(note["file"]) == tree / item["file"] for tree in roots)
+        and any(Path(note["file"]).is_relative_to(tree) and
+                Path(note["file"]) == (tree / item["file"]).resolve() for tree in roots)
         for note in notes
     )
 
