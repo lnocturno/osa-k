@@ -142,9 +142,17 @@
         "commands": {
           "type": "object", "minProperties": 1, "additionalProperties": false,
           "properties": {
-            "build_context": {"$ref": "#/$defs/operation"},
-            "compile_commands": {"$ref": "#/$defs/operation"},
-            "kbuild_check": {"$ref": "#/$defs/operation"}
+            "build_context": {
+              "$ref": "#/$defs/operation", "unevaluatedProperties": false,
+              "properties": {
+                "required_source_targets": {
+                  "type": "array", "uniqueItems": true,
+                  "items": {"type": "string", "pattern": "^[a-z][a-z0-9_-]*$"}
+                }
+              }
+            },
+            "compile_commands": {"$ref": "#/$defs/operation", "unevaluatedProperties": false},
+            "kbuild_check": {"$ref": "#/$defs/operation", "unevaluatedProperties": false}
           }
         }
       }
@@ -163,7 +171,7 @@
       }
     },
     "operation": {
-      "type": "object", "required": ["command"], "additionalProperties": false,
+      "type": "object", "required": ["command"],
       "properties": {
         "command": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/text"}},
         "lock": {"$ref": "#/$defs/path", "not": {"const": "."}}

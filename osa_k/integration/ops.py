@@ -9,6 +9,7 @@ from osa_k.policy.schema import validate
 from osa_k.runtime import process
 from osa_k.runtime.process import required_tool, ToolError
 from . import commands
+from .coverage import source_targets, validate_sources
 
 
 def string_map(value):
@@ -27,6 +28,7 @@ class ProjectOps:
     commands: dict = field(default_factory=dict)
     manifest: Path | None = None
     metadata: dict = field(default_factory=dict)
+    required_sources: dict = field(default_factory=dict)
 
     @classmethod
     def from_config(cls, root, directory, entry):
@@ -61,8 +63,13 @@ class ProjectOps:
     def build_context(self):
         self.require("build_context")
         result = commands.call(self, "build_context", {})
-        if not isinstance(result, dict) or set(result) != {"environment", "metadata"}:
-            raise ValueError("ProjectOps.build_context requires environment and metadata")
+        targets = source_targets(self.commands)
+        fields = {"environment", "metadata"}
+        if targets:
+            fields.add("required_sources")
+        if not isinstance(result, dict) or set(result) != fields:
+            raise ValueError(f"ProjectOps.build_context requires {sorted(fields)}")
+        validate_sources(result.get("required_sources", {}), targets)
         env = result.get("environment")
         if (not string_map(env) or not string_map(result.get("metadata"))
                 or any(not k.isidentifier() or k.startswith("OSA_K_") or "\0" in v

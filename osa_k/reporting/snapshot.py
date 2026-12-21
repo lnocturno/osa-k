@@ -9,6 +9,7 @@ from pathlib import PurePosixPath
 from osa_k import SCHEMA_VERSION
 from osa_k.policy.schema import unique_object, validate, validate_groups
 from osa_k.compilation.evidence import check_compilation
+from osa_k.integration.coverage import check_completed_sources
 from osa_k.registry import ANALYZERS
 from osa_k.execution.selection import Selection
 from .findings import counts, fingerprint, occurrences
@@ -212,6 +213,7 @@ def validate_snapshot(data):
     validate_selection(spec, run, sources)
     check_groups(run, sources, policy)
     check_build(spec, run, sources, policy)
+    check_completed_sources(run, sources, policy, spec.family)
     if spec.name == "coccicheck" and run["outcome"] != "skipped":
         from osa_k.analyzers.coccicheck.limits import validate_limits
         validate_limits(sources, run["coverage"], policy)

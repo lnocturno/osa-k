@@ -55,7 +55,7 @@ def execute(root, project, check, *, invocation, jobs, shared=None, build=None,
     environment = project.ops.environment or build_environment(jobs)
     request = destination / "request.json"
     command = worker_command("_driver", request)
-    data = {**invocation.identity, "schema_version": SCHEMA_VERSION, "analyzer": tool, "command": command,
+    data: dict = {**invocation.identity, "schema_version": SCHEMA_VERSION, "analyzer": tool, "command": command,
             "outcome": None, "status": None}
     manifest = destination / "run.json"
     write_record(manifest, data)
@@ -84,6 +84,9 @@ def execute(root, project, check, *, invocation, jobs, shared=None, build=None,
         data.update(selection=check.selection.record(), configuration=configuration(project, tool, environment))
         if compilation.targets:
             data["compilation"] = asdict(compilation)
+            if compilation.origin == "supplied" and compilation.manifest:
+                export = read_manifest(invocation.directory / "compilation/export.json", project.spec.name)
+                data["project_info"]["required_sources"] = export["producer"]["required_sources"]
         write_driver(request, project, check, jobs, compilation, native["binary"])
         write_record(manifest, data)
         save_policy(destination, policy)
@@ -132,14 +135,14 @@ def incomplete(root, project, name, error, invocation):
 
 def prepare_build(project):
     if "build_context" not in project.ops.commands:
-        return {}, {}
+        return {}, {}, {}
     result = project.ops.build_context()
     env = result["environment"]
     reserved = policies.scope_variables(project.rules) | {"V"}
     reserved.update(spec.override for spec in ANALYZERS.values() if spec.override)
     if changed := sorted(k for k in reserved & env.keys() if os.environ.get(k) != env[k]):
         raise ValueError(f"build_context cannot change analysis settings: {changed}")
-    return result["metadata"], env
+    return result["metadata"], env, result.get("required_sources", {})
 
 
 def with_environment(project, jobs, overrides=None, *, verbose=False):
@@ -148,9 +151,9 @@ def with_environment(project, jobs, overrides=None, *, verbose=False):
 
 
 def build_context(project, jobs, *, verbose=False):
-    metadata, overrides = prepare_build(project)
+    metadata, overrides, required = prepare_build(project)
     project = with_environment(project, jobs, overrides, verbose=verbose)
-    return metadata, replace(project, ops=replace(project.ops, metadata=metadata))
+    return metadata, replace(project, ops=replace(project.ops, metadata=metadata, required_sources=required))
 
 
 def run_checks(project, tools, inputs, *, database=None, manifest=None, jobs=None, verbose=False,

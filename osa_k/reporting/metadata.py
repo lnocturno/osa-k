@@ -114,6 +114,7 @@ def metadata(root, project, tool, command, environment, build=None):
             "config_in_project": project.paths.config_dir.is_relative_to(root),
             "project_info": {
                 "metadata": build or {}, "ops_sha256": project.ops.digest,
+                "required_sources": project.ops.required_sources,
                 "branch": git_probe(root, "branch", "--show-current"),
                 "worktree": worktree_status(root),
             },

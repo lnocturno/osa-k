@@ -42,7 +42,8 @@ def check_export(export, run, sources, policy):
             or inputs[f"command_targets/{key}"] != target_digest(labels)):
         raise ValueError("Report does not match the compilation export")
     producer = export["producer"]
-    if (producer["config_sha256"] != policy["project"]["ops_sha256"]
+    if (producer["required_sources"] != run["project_info"].get("required_sources")
+            or producer["config_sha256"] != policy["project"]["ops_sha256"]
             or producer["project"]["commit"] and producer["project"]["commit"] != run["commit"]["output"]):
         raise ValueError("Compilation producer and analysis checkout disagree")
     rules = policy["configured_policy"]

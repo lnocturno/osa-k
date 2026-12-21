@@ -8,6 +8,7 @@ from osa_k.policy import includes
 from osa_k.policy.schema import IDENTIFIER, validate, validate_paths
 from osa_k.registry import ANALYZERS
 from . import requirements
+from .coverage import source_targets
 from .ops import ProjectOps
 
 DEFAULT_DIRECTORY = Path("scripts/analyzers")
@@ -92,6 +93,9 @@ def project_operations(paths, registration, modules):
         raise ValueError(f"{paths.manifest}: ProjectOps.compile_commands requires targets")
     if "targets" in registration:
         ops = replace(ops, targets=registration["targets"])
+    names = source_targets(ops.commands)
+    if len(set(names)) != len(names) or set(names) - ops.targets.keys():
+        raise ValueError("Expected distinct declared required_source_targets")
     return ops
 
 
