@@ -2,5 +2,6 @@
   "scope": "sources",
   "coverage": "Tracked C sources and headers under src.",
   "strict": true,
-  "max_line_length": 100
+  "max_line_length": 100,
+  "version_comparisons": []
 }

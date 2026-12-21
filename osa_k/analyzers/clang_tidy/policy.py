@@ -8,43 +8,11 @@ from osa_k.policy.schema import validate_paths, validate_project_file
 
 from .settings import API_OPTIONS
 
-STANDARD_CHECKS = (
-    "bugprone-branch-clone",
-    "bugprone-chained-comparison",
-    "bugprone-implicit-widening-of-multiplication-result",
-    "bugprone-infinite-loop",
-    "bugprone-integer-division",
-    "bugprone-macro-repeated-side-effects",
-    "bugprone-misplaced-operator-in-strlen-in-alloc",
-    "bugprone-misplaced-pointer-arithmetic-in-alloc",
-    "bugprone-misplaced-widening-cast",
-    "bugprone-multiple-statement-macro",
-    "bugprone-not-null-terminated-result",
-    "bugprone-redundant-branch-condition",
-    "bugprone-sizeof-expression",
-    "bugprone-string-literal-with-embedded-nul",
-    "bugprone-suspicious-enum-usage",
-    "bugprone-suspicious-include",
-    "bugprone-suspicious-memory-comparison",
-    "bugprone-suspicious-memset-usage",
-    "bugprone-suspicious-missing-comma",
-    "bugprone-suspicious-realloc-usage",
-    "bugprone-suspicious-semicolon",
-    "bugprone-suspicious-string-compare",
-    "bugprone-swapped-arguments",
-    "bugprone-terminating-continue",
-    "bugprone-too-small-loop-variable",
-    "bugprone-unchecked-string-to-number-conversion",
-    "bugprone-unused-return-value",
-    "linuxkernel-must-check-errs",
-)
-
 SCHEMA = {
     "string_compare_functions": [str],
     "checked_functions": [str],
     "anchors": ANCHORS,
-    "extra_checks": [str],
-    "disabled_checks": [{"id": str, "reason": str}],
+    "checks": [str],
     "check_options": [{"name": str, "value": str, "reason": str}],
     "compiler_warnings": [{"id": str, "requires_flag": str, "file": NotRequired[str], "reason": str}],
     "macro_exceptions": [{"id": str, "message": str, "macro": str,
@@ -80,23 +48,12 @@ def validate_options(path, policy):
         raise ValueError(f"{path}: options must be unique and belong to an enabled check")
 
 
-def enabled_checks(path, policy):
-    disabled = [row["id"] for row in policy["disabled_checks"]]
-    if len(set(disabled)) != len(disabled) or set(disabled).difference(STANDARD_CHECKS):
-        raise ValueError(f"{path}: disable only distinct standard checks")
-    extra = policy.pop("extra_checks")
-    if (len(set(extra)) != len(extra) or set(extra).intersection(STANDARD_CHECKS)
-            or any(not re.fullmatch(r"(?:bugprone|linuxkernel)-[a-z0-9-]+", name) for name in extra)):
-        raise ValueError(f"{path}: expected unique additional C clang-tidy checks")
-    checks = [name for name in STANDARD_CHECKS if name not in disabled] + extra
-    if not checks:
-        raise ValueError(f"{path}: need at least one enabled clang-tidy check")
-    return checks
-
-
 def validate(path, policy, settings, _project):
     validate_origins(path, policy)
-    policy["checks"] = enabled_checks(path, policy)
+    if (not policy["checks"] or len(set(policy["checks"])) != len(policy["checks"]) or
+            any(not re.fullmatch(r"(?:bugprone|linuxkernel)-[a-z0-9-]+", check)
+                for check in policy["checks"])):
+        raise ValueError(f"{path}: checks must be unique, explicit C clang-tidy names")
     settings["extensions"] = extensions(path, policy)
     validate_options(path, policy)
     for index, rule in enumerate(policy["compiler_warnings"]):

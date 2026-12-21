@@ -5,7 +5,8 @@
   "additionalProperties": false,
   "required": [
     "scope",
-    "coverage"
+    "coverage",
+    "checks"
   ],
   "properties": {
     "scope": {
@@ -86,35 +87,14 @@
       },
       "default": []
     },
-    "extra_checks": {
+    "checks": {
       "type": "array",
       "items": {
         "type": "string",
         "pattern": "\\S"
       },
-      "default": []
-    },
-    "disabled_checks": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "id",
-          "reason"
-        ],
-        "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "\\S"
-          },
-          "reason": {
-            "type": "string",
-            "pattern": "\\S"
-          }
-        }
-      },
-      "default": []
+      "minItems": 1,
+      "uniqueItems": true
     },
     "check_options": {
       "type": "array",

@@ -226,8 +226,13 @@ verifier checks the same groups against the saved inventory. The resolved
 policy stores `required_coverage` as a map from selected names to patterns,
 so it can be checked without the project checkout.
 
-Omit empty lists for Checkpatch exceptions, CSA external diagnostics and
-clang-tidy options, exceptions and external diagnostics. Use
+Projects choose their [analyzer settings](ANALYZERS.md) explicitly.
+Checkpatch requires `strict`, `max_line_length` and `version_comparisons`.
+Coccinelle requires the decision on rules without report mode.
+Supply the complete requested checker lists for CSA and clang-tidy.
+Cppcheck requires the categories, analysis level, inconclusive mode
+and unused-function decision. Optional fields such as external diagnostics
+and clang-tidy options can be omitted when empty. Use
 `policy show --format json` to see the expanded settings. Use
 [build expectations](PROJECT_OPS.md#required-build-sources) to detect loss
 of a particular file within a group for the selected build configuration.
@@ -242,7 +247,7 @@ between files and other semantic checks.
 | Checkpatch | [Checkpatch options](../examples/source/scripts/analyzers/checkpatch/config.json) and a native checkpatch.pl installation. |
 | Coccinelle | [Reporting options](../examples/source/scripts/analyzers/coccicheck/config.json) and a rule tree or selected rule. Register `macros` and `iterators` independently as needed. |
 | CSA | [Checker families and external diagnostics](../examples/compiled/scripts/analyzers/csa/config.json). Models can identify project headers that supply contracts. |
-| clang-tidy | [Standard checks, project extensions](ANALYZERS.md#clang-tidy) and [compiler warning exceptions](ANALYZERS.md#compiler-warning-exceptions). |
+| clang-tidy | [Checks and project API lists](ANALYZERS.md#clang-tidy) and [compiler warning exceptions](ANALYZERS.md#compiler-warning-exceptions). |
 | Cppcheck | Each [profile](../examples/compiled/scripts/analyzers/cppcheck/config.json) requires `name`, a nonempty `roots` list and a `build` object with a `target` and nonempty `libraries`. Library or forced-include references resolve named models. |
 | Sparse | [Module scope](../examples/kbuild/scripts/analyzers/sparse/config.json) and `kbuild_check`. |
 | Smatch | [Module scope](../examples/kbuild/scripts/analyzers/smatch/config.json), `kbuild_check` and installed model data. The project can extend individual models. |

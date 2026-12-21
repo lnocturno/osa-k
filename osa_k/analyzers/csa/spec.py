@@ -14,7 +14,7 @@ def policy_spec():
     from . import policy, settings
     from .exceptions import inventory
 
-    return PolicySpec(policy.SCHEMA, policy.validate, models=True, defaults={"extra_checkers": [], "anchors": [], "external_diagnostics": []},
+    return PolicySpec(policy.SCHEMA, policy.validate, models=True, defaults={"anchors": [], "external_diagnostics": []},
                       describe=settings.describe, inventory=inventory)
 
 

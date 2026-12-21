@@ -16,12 +16,7 @@ def policy_spec():
 
     return PolicySpec(policy.SCHEMA, policy.validate, inventory=inventory,
                       native_config=policy.checkpatch_config,
-                      defaults={"strict": True, "max_line_length": 100,
-                                "version_comparisons": [{
-                                    "codes": [{"name": "LINUX_VERSION_CODE", "constructor": "KERNEL_VERSION",
-                                               "arity": 3}],
-                                    "integers": [], "reason": "Keep the kernel version on the left of comparisons.",
-                                }], "logging_calls": [],
+                      defaults={"logging_calls": [],
                                 "disabled_checks": [], "macro_body_layouts": [], "line_layouts": []})
 
 

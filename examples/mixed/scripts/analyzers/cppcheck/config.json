@@ -2,7 +2,7 @@
   "scope": "library",
   "coverage_set": "compiled",
   "coverage": "Active C sources in both build targets",
-  "enabled": ["warning", "performance", "portability"],
+  "enabled": ["warning", "performance", "portability", "missingInclude"],
   "inconclusive": false,
   "check_level": "normal",
   "unused_function": {"enabled": false, "reason": "Library callers are outside the project."},

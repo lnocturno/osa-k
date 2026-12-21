@@ -19,7 +19,7 @@ def extend_options(options, native, additions):
 def describe(data):
     result = {"models": data["models"]}
     result.update(options=data["extensions"], limitations=[
-        "Real configured headers are parsed; standard checks include project additions and omissions.",
+        "The project selects the checks. The analyzer parses the configured headers.",
         "CSA checks are not duplicated. No automatic fixes or source rewriting.",
         "Kernel findings are retained separately; frontend/build failures still block.",
         "Native NOLINT omits diagnostics before export; declaration counts are not hit counts.",
