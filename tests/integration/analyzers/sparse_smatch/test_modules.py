@@ -5,6 +5,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 from jsonschema import Draft202012Validator
@@ -159,6 +160,30 @@ subprocess.run([*sys.argv[2:], "../shared.c"], cwd=module, check=True)
             self.assertEqual(step["calls"], [])
             with self.assertRaises(ValueError):
                 verify_steps(data, json.loads((directory / "policy.json").read_bytes()))
+
+    def test_kbuild_checks_required_kernel_sources_only_in_full_runs(self):
+        manifest = self.isolated_settings() / "project.json"
+        project = json.loads(manifest.read_bytes())
+        project["ops"]["commands"]["build_context"] = {
+            "command": [sys.executable, "context.py"], "required_source_targets": ["driver", "programs"]}
+        manifest.write_text(json.dumps(project))
+        for index, (paths, args, expected) in enumerate((
+            ([], [], 0),
+            (["src/core/sample.c"], [], 0),
+            (["src/core/missing.c"], [], 2),
+            (["src/core/missing.c"], ["src/core/sample.c"], 0),
+        )):
+            context = dict(environment={}, metadata={},
+                           required_sources={"driver": paths, "programs": ["userspace/reader/main.c"]})
+            (self.root / "context.py").write_text(f"print({json.dumps(context)!r})\n")
+            run = self.root / f"required-{index}"
+            result = subprocess.run([KIT / "osa-k", "run", "sparse", *args, "--run-dir", run],
+                                    cwd=self.root, env=self.env, capture_output=True, text=True, timeout=30)
+            self.assertEqual(result.returncode, expected, result.stdout + result.stderr)
+            if expected:
+                self.assertIn("Missing required sources for driver: src/core/missing.c", result.stdout)
+            else:
+                read_invocation(run)
 
     def test_completed_inputs_must_cover_required_groups_only_on_full_scans(self):
         path = self.isolated_settings() / "sparse/config.json"

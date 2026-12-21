@@ -11,6 +11,8 @@ import unittest
 from osa_k.compilation.manifest import bind, binding_digest, verify_commands
 from osa_k.project import discover
 from osa_k.reporting.audit import audit
+from osa_k.reporting.archive import pack
+from osa_k.reporting.invocation import read_invocation, saved_report
 from tests.fixtures.managed import ManagedProject
 from tests.fixtures.project import KIT, profile
 from tests.requirements import requires_cppcheck
@@ -114,6 +116,78 @@ int main(void) { return 0; }
         subprocess.run(["git", "-c", "user.name=Fixture", "-c", "user.email=fixture@example.org",
                         "commit", "-qm", "Initial"], cwd=self.root, check=True)
         return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=self.root, text=True).strip()
+
+    def require_driver(self, paths):
+        manifest = self.root / "settings/project.json"
+        data = json.loads(manifest.read_bytes())
+        context = dict(metadata={}, environment={}, required_sources={"driver": paths})
+        data["ops"]["commands"]["build_context"] = dict(
+            command=[sys.executable, "context.py"], required_source_targets=["driver"])
+        (self.root / "context.py").write_text(f"print({json.dumps(context)!r})\n")
+        manifest.write_text(json.dumps(data))
+
+    @unittest.skipUnless(shutil.which("clang-tidy"), "clang-tidy absent")
+    def test_independent_inventory_survives_transport_and_offline_verification(self):
+        self.require_driver(["src/unit.c"])
+        export = self.export()
+        self.assertEqual(export["producer"]["required_sources"], {"driver": ["src/unit.c"]})
+        (self.root / "context.py").unlink()
+        run = self.logs / "full"
+        self.invoke("clang-tidy", *self.args, "--run-dir", run)
+        moved = run.rename(self.root / "moved")
+        archive = self.root / "inputs.tar.zst"
+        pack(moved, archive)
+        (self.root / "src/unit.c").unlink()
+        self.manifest.unlink()
+        self.database.unlink()
+        for path in (moved, archive):
+            record, sources, _, _ = saved_report(path)
+            self.assertEqual(record["project_info"]["required_sources"], {"driver": ["src/unit.c"]})
+            self.assertEqual(sources["coverage"]["completed"], 4)
+        manifest = moved / "compilation/export.json"
+        export["producer"]["required_sources"] = {"driver": []}
+        manifest.write_text(json.dumps(export))
+        with self.assertRaisesRegex(ValueError, "binding"):
+            read_invocation(moved)
+
+    def test_build_omission_in_one_target_fails_before_publication(self):
+        self.require_driver(["src/unit.c"])
+        self.script.write_text(EXPORTER.replace('file="src/unit.c"', 'file="src/inactive.c" if target == "driver" else "src/unit.c"')
+                               .replace('"src/unit.c"])', '"src/inactive.c" if target == "driver" else "src/unit.c"])'))
+        before = self.database.read_bytes()
+        with self.assertRaises(subprocess.CalledProcessError) as failed:
+            self.export()
+        self.assertIn(b"Missing required sources for driver: src/unit.c", failed.exception.stderr)
+        self.assertEqual(before, self.database.read_bytes())
+        self.export("programs")
+
+    def test_unreported_or_malformed_expectations_are_incomplete(self):
+        self.require_driver([])
+        self.export()
+        for context in ({}, {"required_sources": {}}, {"required_sources": {"driver": ["../x.c"]}},
+                        {"required_sources": {"driver": ["src/unit.c"] * 2}}):
+            payload = dict(context, environment={}, metadata={})
+            (self.root / "context.py").write_text(f"print({json.dumps(payload)!r})\n")
+            with self.subTest(context=context), self.assertRaises(subprocess.CalledProcessError):
+                self.export()
+
+    @unittest.skipUnless(shutil.which("clang-tidy"), "clang-tidy absent")
+    def test_policy_exclusion_cannot_fulfill_a_required_build_source(self):
+        self.require_driver(["src/unit.c"])
+        project = self.root / "settings/project.json"
+        data = json.loads(project.read_bytes())
+        data["exclude_files"].append(dict(glob="src/unit.c", reason="Imported file."))
+        project.write_text(json.dumps(data))
+        self.script.write_text(EXPORTER.replace("commands = [dict(target=t, entry=row)", """
+    Path("src/extra.c").write_text("int extra;")
+    rows.append(dict(directory=str(Path.cwd()), file="src/extra.c",
+                     arguments=["cc", "-c", "src/extra.c"]))
+    targets.append("driver")
+    rows.append(rows[-1])
+    targets.append("programs")
+    commands = [dict(target=t, entry=row)"""))
+        output = self.invoke("clang-tidy", "--run-dir", self.logs / "missing", status=2)
+        self.assertIn("Missing required sources for driver: src/unit.c", output)
 
     def test_git_trace_does_not_change_revision_or_clean_status(self):
         commit = self.commit_project()
