@@ -83,6 +83,31 @@ A Kbuild check needs an absolute `KERNEL_BUILD` in the resulting environment.
 Select the same tree as the module build. The context itself need not
 build the module or prepare the tree. See the [Kbuild example](../examples/kbuild/).
 
+### Required build sources
+
+An independent inventory can catch missing commands even when all
+exported inputs finish. Set `required_source_targets` on the `build_context`
+command to a list of declared targets. Derive the paths from the selected
+build's requirements, for example the test objects selected by Make before
+collecting the actual compiler commands. For `["ks"]` the context output
+could be the following object.
+
+```json
+{
+  "environment": {"TESTS": "y"},
+  "metadata": {"variant": "debug"},
+  "required_sources": {"ks": ["src/tests/core.c", "src/tests/io.c"]}
+}
+```
+
+Return exactly one list of distinct repository-relative paths per
+declared target, including an empty list when the build requires none.
+Omit `required_sources` when no targets request this check. A missing
+target or invalid path fails preparation. Each exported target must have
+a command for every required path. OSA-K records the lists in the bound
+producer, so a supplied export needs no second call to `build_context`.
+[Full scans](COVERAGE.md#source-inventory) check completion separately.
+
 ## compile_commands
 
 The project receives a declared target name or `all` as `{scope}`, and

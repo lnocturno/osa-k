@@ -65,6 +65,16 @@ For a full selection, the verifier also checks
 paths. Passing a named group establishes at least one match. It cannot
 establish that every source in the group was built.
 
+For [required build sources](PROJECT_OPS.md#required-build-sources), a full
+compiler scan also needs a verified export and completion of each required
+path in its stated target. Another target or an excluded command cannot
+satisfy that requirement. A full Sparse or Smatch scan requires the kernel
+paths in its completed Kbuild inventory. Kbuild records paths across steps
+without compiler target labels. The inventory establishes presence, while
+the action counts independently account for repeated commands. The verifier
+uses `project_info.required_sources` in `run.json` and checks compiler
+expectations against the bound export. Partial scans keep their own scope.
+
 ### Selection and build targets
 
 `selection.mode` describes the requested work (`full`, `files`, `diff`,

@@ -219,7 +219,7 @@ osa-k project probe --analyzer csa --analyzer cppcheck \
 | `sha256` | Lowercase hex SHA-256 of the validated database bytes, including whitespace. |
 | `binding_sha256` | Integrity check over project, scope, targets, ordered labels, database digest, ordered sources and producer provenance. |
 | `sources` | Repository-relative paths in command order, including duplicates. |
-| `producer` | Project and kit revisions and clean flags, `project.json` digest, build variables and metadata. |
+| `producer` | Project and kit revisions and clean flags, `project.json` digest, build variables, metadata and required sources by target. |
 | `total_commands` | Positive number of compiler actions, including repeated compilations. |
 | `unique_sources` | Number of distinct resolved source paths across all actions. |
 | `targets` | The full configured target map, including targets outside the requested scope. |
