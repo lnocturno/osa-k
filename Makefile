@@ -1,13 +1,14 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help lint self-test
+.PHONY: help lint test
 
 help:
 	@echo "lint       Check the checkout with Ruff"
-	@echo "self-test  Run the OSA-K test suite"
+	@echo "test       Run the checkout suite (optional RESULT_FILE=path)"
 
 lint:
 	ruff check --no-cache .
 
-self-test:
-	./osa-k self-test
+export RESULT_FILE
+test:
+	./osa-k self-test $${RESULT_FILE:+--result-file="$$RESULT_FILE"}
