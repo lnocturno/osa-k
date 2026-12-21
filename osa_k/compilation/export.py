@@ -21,8 +21,9 @@ def collect(project, scope, database, log):
 
     ops = project.ops
     producer = dict(project=revision(ops.root), kit=revision(CHECKOUT), config_sha256=ops.digest,
-                    metadata=ops.metadata, variables={key: ops.environment.get(key)
-                                                      for key in project.spec.build_variables})
+                    required_sources=ops.required_sources, metadata=ops.metadata,
+                    variables={key: ops.environment.get(key)
+                               for key in project.spec.build_variables})
     with tempfile.TemporaryDirectory(dir=database.parent) as temp:
         output = Path(temp) / "actions.json"
         ops.compile_commands(scope=scope, output=output, log=log)

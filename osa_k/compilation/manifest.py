@@ -7,6 +7,7 @@ import re
 from pathlib import Path
 
 from osa_k import SCHEMA_VERSION
+from osa_k.integration.coverage import check_export_sources
 from osa_k.policy.schema import IDENTIFIER, unique_object
 from .command import CompileCommand
 from .database import parse_database
@@ -50,7 +51,8 @@ def describe(data, entries, targets, scope, command_targets, root):
 
 
 def validate_producer(info):
-    if (not isinstance(info, dict) or set(info) != {"project", "kit", "metadata", "variables", "config_sha256"}
+    if (not isinstance(info, dict) or set(info) != {
+            "project", "kit", "metadata", "variables", "config_sha256", "required_sources"}
             or not isinstance(info["config_sha256"], str) or not re.fullmatch("[0-9a-f]{64}", info["config_sha256"])):
         raise ValueError("Invalid compilation producer")
     for key in ("project", "kit"):
@@ -98,6 +100,7 @@ def validate_manifest(result, project):
                 or str(Path(p)) != p or p == "." for p in sources) or len(set(sources)) != result["unique_sources"]):
         raise ValueError("Invalid ordered compilation sources")
     validate_producer(result.get("producer"))
+    check_export_sources(result)
     if (result["kernel_commands"] != kernel or result["userspace_commands"] != total - kernel
             or result.get("binding_sha256") != binding_digest(result)):
         raise ValueError("Inconsistent compilation export counts or binding")

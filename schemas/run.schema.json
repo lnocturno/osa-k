@@ -33,6 +33,14 @@
       }
     },
     "project": {"type": "string", "minLength": 1},
+    "project_info": {
+      "type": "object", "properties": {
+        "required_sources": {
+          "type": "object", "additionalProperties": {"type": "array", "uniqueItems": true,
+                                                     "items": {"type": "string", "minLength": 1}}
+        }
+      }
+    },
     "invocation_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
     "plan_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
     "compilation": {

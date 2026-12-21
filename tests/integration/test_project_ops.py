@@ -269,7 +269,7 @@ print(json.dumps({"environment": {"CC": "cc"}, "metadata": {"status": "example"}
         path.write_text(json.dumps(json.loads(path.read_text()) | {"scope": "library"}))
         project = discover(self.root)
         with patch.dict(os.environ, BUILD_JOBS="11", CC="original", V="0"), \
-                patch.object(runner, "prepare_build", return_value=({}, {"CC": "other", "BUILD_JOBS": "1"})), \
+                patch.object(runner, "prepare_build", return_value=({}, {"CC": "other", "BUILD_JOBS": "1"}, {})), \
                 patch.object(runner, "execute", return_value=0) as execute:
             self.assertEqual(runner.run_checks(project, ["csa", "checkpatch"], Selection(),
                                                jobs=2, verbose=True), 0)

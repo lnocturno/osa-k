@@ -43,6 +43,8 @@ def validate_commands(commands):
     for name, spec in commands.items():
         location = f"ops.commands.{name}"
         schema = {"command": [str]}
+        if name == "build_context" and isinstance(spec, dict) and "required_source_targets" in spec:
+            schema["required_source_targets"] = [str]
         if isinstance(spec, dict) and "lock" in spec:
             schema["lock"] = str
         validate(spec, schema, location)

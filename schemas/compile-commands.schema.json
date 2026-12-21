@@ -27,12 +27,17 @@
     },
     "producer": {
       "type": "object", "additionalProperties": false,
-      "required": ["project", "kit", "variables", "metadata", "config_sha256"],
+      "required": ["project", "kit", "variables", "metadata", "config_sha256", "required_sources"],
       "properties": {
         "project": {"$ref": "#/$defs/revision"},
         "kit": {"$ref": "#/$defs/revision"},
         "config_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
         "metadata": {"type": "object", "additionalProperties": {"type": "string"}},
+        "required_sources": {
+          "type": "object", "propertyNames": {"pattern": "^[a-z][a-z0-9_-]*$"},
+          "additionalProperties": {"type": "array", "uniqueItems": true,
+                                   "items": {"type": "string", "minLength": 1}}
+        },
         "variables": {"type": "object", "additionalProperties": {"type": ["string", "null"]}}
       }
     },
