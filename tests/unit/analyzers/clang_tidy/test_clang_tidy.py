@@ -7,13 +7,16 @@ import threading
 import unittest
 from pathlib import Path
 
+from jsonschema import Draft202012Validator
+
 from osa_k.analyzers.clang_common.execution import verify_records
 from osa_k.analyzers.clang_tidy.commands import arguments
 from osa_k.analyzers.clang_tidy.diagnostics import classify, findings, source_bytes
-from osa_k.analyzers.clang_tidy.driver import check
+from osa_k.analyzers.clang_tidy.driver import check, finish
 from osa_k.analyzers.clang_tidy.exceptions import source_exceptions
 from osa_k.analyzers.clang_tidy.report import summary
-from tests.fixtures.project import project
+from osa_k.reporting.result import AnalysisResult
+from tests.fixtures.project import KIT, project
 
 
 class ClangTidyTest(unittest.TestCase):
@@ -166,11 +169,12 @@ sys.exit({status})
         rows = [dict(base), dict(base, checker="bugprone-branch-clone"),
                 dict(base, message="sizeof a division"), dict(base, notes=[]),
                 dict(base, notes=[dict(note, file=str(self.root / rule["file"]))]),
-                dict(base, offset=14)]
+                dict(base, offset=14), dict(base, notes=[dict(note, file=None)]),
+                dict(base, notes=[dict(note, file=None), note])]
         classify([{"findings": rows, "kernel_roots": [str(kernel)]}], {"external_diagnostics": [], "compiler_warnings": [],
                                         "macro_exceptions": [rule]}, self.root)
         self.assertEqual([row["disposition"] for row in rows],
-                         ["kernel macro", "active", "active", "active", "active", "active"])
+                         ["kernel macro", "active", "active", "active", "active", "active", "active", "kernel macro"])
 
     def test_assignment_exception_requires_the_operator_in_the_final_expansion(self):
         kernel = self.root / "kernel"
@@ -183,7 +187,7 @@ sys.exit({status})
         argument = dict(note, offset=header.read_bytes().rindex(b"x"))
         nested = dict(note, message="expanded from macro 'OTHER'")
         rows = [dict(file=str(self.source), checker=rule["id"], message=rule["message"],
-                     notes=notes, final_note_located=bool(notes))
+                     notes=notes)
                 for notes in ([note], [argument], [note, nested], [], [dict(note, file=str(self.source))])]
         policy = dict(external_diagnostics=[], compiler_warnings=[], macro_exceptions=[rule])
         classify([dict(kernel_roots=[str(kernel)], findings=rows)], policy, self.root)
@@ -197,21 +201,32 @@ sys.exit({status})
         self.source.write_text("WRAP(a); OTHER(a);")
         rule = dict(id="bugprone-assignment-in-if-condition", message="assignment", origin="project",
                     macro="READ", file="read.h", reason="Save the result", source_pattern=r"WRAP\(")
-        policy = dict(external_diagnostics=[], compiler_warnings=[], macro_exceptions=[rule])
+        policy = dict(external_diagnostics=[], compiler_warnings=[], macro_exceptions=[rule], anchors=[])
         note = dict(FilePath=str(alias), FileOffset=header.read_bytes().index(b"="),
                     Message="expanded from macro 'READ'")
         unlocated = dict(FilePath="", FileOffset=0, Message="expanded from macro 'OTHER'")
         diagnostic = self.diagnostic(checker=rule["id"])
         diagnostic["DiagnosticMessage"]["Message"] = rule["message"]
         log = f"{self.source}:1:1: warning: assignment [{rule['id']}]\n"
-        for offset, notes, expected in ((0, [note], "project macro"), (9, [note], "active"),
-                                        (0, [note, unlocated], "active"), (0, [unlocated, note], "project macro")):
-            with self.subTest(offset=offset, notes=notes):
-                diagnostic["DiagnosticMessage"]["FileOffset"] = offset
-                self.write_export(dict(diagnostic, Notes=notes))
-                rows = findings(self.export, log, self.entry)
-                classify([dict(kernel_roots=[], findings=rows)], policy, self.root)
-                self.assertEqual(rows[0]["disposition"], expected)
+        ctx = project(self.root, "clang-tidy", policy)
+        records = []
+        for offset, notes in ((0, [note]), (9, [note]), (0, [note, unlocated]), (0, [unlocated, note])):
+            diagnostic["DiagnosticMessage"]["FileOffset"] = offset
+            self.write_export(dict(diagnostic, Notes=notes))
+            records.append(dict(self.entry, command_index=len(records), target="driver", kind="kernel",
+                                kernel_roots=[], findings=findings(self.export, log, self.entry)))
+        self.assertEqual(finish(ctx, {}, records), 2)
+        data = ctx.findings.record(AnalysisResult.assessed("clang-tidy", 1, findings=2))
+        Draft202012Validator(json.loads((KIT / "schemas/findings.schema.json").read_bytes())).validate(data)
+        wrapper, other = data["findings"]
+        self.assertFalse(other["suppressed"])
+        plain, last, first = wrapper["occurrences"]
+        self.assertEqual([item["suppressed"] for item in (plain, last, first)], [True, False, True])
+        located, = plain["notes"]
+        self.assertEqual((located["file"], located["offset"]), ("actual.h", note["FileOffset"]))
+        missing = dict(message=unlocated["Message"], file=None, offset=None, line=None, column=None)
+        self.assertEqual(last["notes"], [located, missing])
+        self.assertEqual(first["notes"], [missing, located])
 
     def test_project_macro_alias_cannot_escape_the_declared_tree(self):
         project = self.root / "proj"
@@ -223,7 +238,7 @@ sys.exit({status})
                     macro="READ", file="read.h", reason="Save the result")
         note = dict(file=str(header), message="expanded from macro 'READ'", offset=header.read_bytes().index(b"="))
         row = dict(file=str(project / "unit.c"), checker=rule["id"], message=rule["message"],
-                   notes=[note], final_note_located=True)
+                   notes=[note])
         policy = dict(external_diagnostics=[], compiler_warnings=[], macro_exceptions=[rule])
         classify([dict(kernel_roots=[], findings=[row])], policy, project)
         self.assertEqual(row["disposition"], "active")
