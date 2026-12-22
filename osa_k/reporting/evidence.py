@@ -2,12 +2,12 @@
 
 import json
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from osa_k import SCHEMA_VERSION
 from osa_k.runtime.files import write_record
-from .result import AnalysisResult
+from .result import AnalysisResult, Outcome, failure
 from .audit import audit_snapshot
 from .snapshot import evidence_hashes, snapshot
 
@@ -45,17 +45,18 @@ class ReportSession:
         self.verified = True
         return result
 
-    def finish(self, data, result, *, require_coverage=False, audit=False):
+    def finish(self, data, result, *, require_coverage=False, audit=False, resolve_sources=None):
         data.update(schema_version=SCHEMA_VERSION, **result.record())
         if self.verified:
             try:
                 data["evidence_sha256"] = evidence_hashes(self.directory)
                 if not result.failures:
+                    if resolve_sources is not None:
+                        data["project_info"]["required_sources"] = resolve_sources()
                     saved = snapshot(self.directory, result.analyzer, run=data, require_coverage=require_coverage)
             except (OSError, ValueError) as error:
                 self.verified = False
-                result = AnalysisResult.assessed(result.analyzer, result.driver_status, findings=result.findings,
-                                                 failures=[*result.failures, str(error)], coverage=result.coverage)
+                result = replace(result, outcome=Outcome.INCOMPLETE, failures=(*result.failures, failure(str(error))))
                 data.update(result.record())
             else:
                 if audit and not result.failures:
