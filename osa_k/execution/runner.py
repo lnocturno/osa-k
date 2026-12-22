@@ -84,7 +84,7 @@ def execute(root, project, check, *, invocation, jobs, shared=None, build=None,
         data.update(selection=check.selection.record(), configuration=configuration(project, tool, environment))
         if compilation.targets:
             data["compilation"] = asdict(compilation)
-            if compilation.origin == "supplied" and compilation.manifest:
+            if compilation.manifest:
                 export = read_manifest(invocation.directory / "compilation/export.json", project.spec.name)
                 data["project_info"]["required_sources"] = export["producer"]["required_sources"]
         write_driver(request, project, check, jobs, compilation, native["binary"])
@@ -99,6 +99,8 @@ def execute(root, project, check, *, invocation, jobs, shared=None, build=None,
             status = run(command, env=environment, stdout=output, stderr=subprocess.STDOUT,
                          progress=f"{tool}: analysis",
                          cancel_timeout=10).returncode
+        if spec.family == "kbuild" and project.ops.required_sources and status in (0, 1):
+            data["project_info"]["required_sources"] = project.ops.resolved_sources()
         result = session.receive(tool, status)
     except (Interrupted, KeyboardInterrupt) as error:
         status = 128 + error.signum if isinstance(error, Interrupted) else 130

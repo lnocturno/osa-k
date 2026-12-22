@@ -21,7 +21,7 @@ def collect(project, scope, database, log):
 
     ops = project.ops
     producer = dict(project=revision(ops.root), kit=revision(CHECKOUT), config_sha256=ops.digest,
-                    required_sources=ops.required_sources, metadata=ops.metadata,
+                    metadata=ops.metadata,
                     variables={key: ops.environment.get(key)
                                for key in project.spec.build_variables})
     with tempfile.TemporaryDirectory(dir=database.parent) as temp:
@@ -40,6 +40,7 @@ def collect(project, scope, database, log):
             raise ValueError("Expected a target and entry for every compiler action")
         rows.append(project_entry(item["entry"]))
         labels.append(item["target"])
+    producer["required_sources"] = ops.resolved_sources()
     entries = parse_entries(rows, output)
     for command in entries:
         command.validate()
