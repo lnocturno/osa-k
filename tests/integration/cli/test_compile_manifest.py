@@ -164,6 +164,41 @@ int main(void) { return 0; }
             self.export()
         self.assertIn(b"Duplicate required source for driver", failed.exception.stderr)
 
+    def test_required_source_replaced_during_export_uses_the_new_file(self):
+        generated = self.root / "src/generated.c"
+        self.require_driver(["src/generated.c"])
+        exporter = EXPORTER.replace("    rows, targets = [], []", """
+    generated = Path("src/generated.c")
+    generated.unlink()
+    generated.write_text("int generated;")
+    rows, targets = [], []""")
+        generated.symlink_to("unit.c")
+        self.script.write_text(exporter)
+        with self.assertRaises(subprocess.CalledProcessError) as failed:
+            self.export()
+        self.assertIn(b"Missing required sources for driver: src/generated.c", failed.exception.stderr)
+
+        generated.unlink()
+        generated.symlink_to("unit.c")
+        self.script.write_text(exporter.replace("src/unit.c", "src/generated.c"))
+        export = self.export()
+        self.assertEqual(export["producer"]["required_sources"], {"driver": ["src/generated.c"]})
+        generated.unlink()
+        self.assertEqual(verify_commands(self.database, self.manifest, "sample", "all"), export)
+
+    @unittest.skipUnless(shutil.which("clang-tidy"), "clang-tidy absent")
+    def test_shared_export_records_the_alias_created_by_the_build(self):
+        self.require_driver(["src/generated.c"])
+        self.script.write_text(EXPORTER.replace("    rows, targets = [], []", """
+    Path("src/generated.c").symlink_to("unit.c")
+    rows, targets = [], []"""))
+        run = self.logs / "generated"
+        self.invoke("clang-tidy", "--run-dir", run)
+        (self.root / "src/generated.c").unlink()
+        record, sources, _, _ = saved_report(run)
+        self.assertEqual(record["project_info"]["required_sources"], {"driver": ["src/unit.c"]})
+        self.assertEqual(sources["coverage"]["completed"], 4)
+
     @requires_cppcheck("gcc")
     def test_probe_requires_selected_sources_in_the_right_target(self):
         self.require_driver(["src/unit.c"])
