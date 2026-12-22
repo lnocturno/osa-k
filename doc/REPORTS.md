@@ -152,6 +152,9 @@ For Clang, `action.command_index` identifies the original zero-based row in
 the database. `target` and `kind` distinguish compilation contexts for shared
 sources. For clang-tidy use `native_counts` to measure occurrences before
 grouping. A grouped verdict can contain both suppressed and active occurrences.
+Each clang-tidy occurrence keeps its notes in native order. A note without
+a location retains its message and has null `file`, `offset`, `line` and
+`column`. Its position matters for [macro exceptions](EXCEPTIONS.md#clang-tidy-macro-exceptions).
 
 `matches` lists the identifiers of verified declarations in precedence order.
 The first match supplies the suppression `reason`. Look up any identifier in
