@@ -70,13 +70,17 @@ class ProjectOps:
         if not isinstance(result, dict) or set(result) != fields:
             raise ValueError(f"ProjectOps.build_context requires {sorted(fields)}")
         if targets:
-            result["required_sources"] = validate_sources(result["required_sources"], targets, root=self.root)
+            validate_sources(result["required_sources"], targets)
         env = result.get("environment")
         if (not string_map(env) or not string_map(result.get("metadata"))
                 or any(not k.isidentifier() or k.startswith("OSA_K_") or "\0" in v
                        for k, v in env.items())):
             raise ValueError("ProjectOps.build_context: invalid environment or metadata")
         return result
+
+    def resolved_sources(self):
+        """Resolve the requested names after the build has created its inputs."""
+        return validate_sources(self.required_sources, source_targets(self.commands), root=self.root)
 
     def require_export(self, scope, *, hint=""):
         self.require("compile_commands", hint=hint)
