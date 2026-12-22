@@ -206,8 +206,10 @@ class PolicyTest(unittest.TestCase):
         project = json.loads(manifest.read_bytes())
         for groups in (None, [], {"BAD": ["src/*.c"]}, {"ok": []}, {"ok": ["../x.c"]},
                        {"ok": ["x.c", "x.c"]}, {"ok": ["."]}):
-            manifest.write_text(json.dumps(dict(project, source_groups=groups, coverage_sets={"module": ["ok"]})))
-            with self.subTest(groups=groups), self.assertRaisesRegex(ValueError, "coverage group|source_groups:"):
+            members = list(groups) if groups else ["ok"]
+            manifest.write_text(json.dumps(dict(project, source_groups=groups, coverage_sets={"module": members})))
+            with self.subTest(groups=groups), self.assertRaisesRegex(
+                    ValueError, "^(Expected .*coverage group|source_groups:)"):
                 discover(self.root)
         groups = {"core": ["src/*.c"], "test": ["tests/**/*.c"]}
         project["source_groups"] = groups
