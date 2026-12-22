@@ -48,6 +48,17 @@ class CheckoutResults(unittest.TestCase):
         self.assertEqual(result.returncode, 1, result.stderr)
         self.assertIn("fixture failure", result.stderr)
 
+    @unittest.skipUnless(shutil.which("make"), "Make is not installed")
+    def test_make_test_accepts_a_result_file_starting_with_a_dash(self):
+        shutil.copy(KIT / "Makefile", self.checkout)
+        self.suite.write_text("import unittest\nclass Fixture(unittest.TestCase):\n    def test_ok(self): pass\n")
+        result = subprocess.run(["make", "test", "RESULT_FILE=-results.json"], cwd=self.checkout,
+                                capture_output=True, text=True, timeout=15)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        record = json.loads((self.checkout / "-results.json").read_bytes())
+        self.schema.validate(record)
+        self.assertEqual((record["state"], record["tests"]), ("passed", 1))
+
     def test_probe_requires_cpp_and_version_sort(self):
         from tests.requirements import probe
 
