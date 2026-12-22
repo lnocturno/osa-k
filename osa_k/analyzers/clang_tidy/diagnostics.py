@@ -39,6 +39,8 @@ def location(message, directory):
 
 
 def note_location(note, directory):
+    if not isinstance(note, dict) or not isinstance(note.get("Message"), str):
+        raise ValueError("Invalid clang-tidy note message")
     if note.get("FilePath"):
         return location(note, directory)
     return dict(message=note["Message"], file=None, offset=None, line=None, column=None)
