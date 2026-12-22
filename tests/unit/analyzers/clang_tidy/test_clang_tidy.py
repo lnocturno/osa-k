@@ -79,6 +79,16 @@ sys.exit({status})
         with self.assertRaisesRegex(ValueError, "Invalid YAML"):
             findings(self.export, "", self.entry)
 
+    def test_notes_require_string_messages_with_or_without_a_location(self):
+        raw = f"{self.source}:1:1: warning: suspicious sizeof [bugprone-sizeof-expression]\n"
+        for path in ("", str(self.source)):
+            for value in (None, 42):
+                with self.subTest(path=path, message=value):
+                    note = dict(FilePath=path, FileOffset=0, Message=value)
+                    self.write_export(dict(self.diagnostic(), Notes=[note]))
+                    with self.assertRaisesRegex(ValueError, "clang-tidy note message"):
+                        findings(self.export, raw, self.entry)
+
     def test_export_requires_a_source_path_even_without_diagnostics(self):
         for data in ({}, {"MainSourceFile": [str(self.source)]}, {"MainSourceFile": None}):
             with self.subTest(data=data), self.assertRaisesRegex(ValueError, "invalid clang-tidy"):
