@@ -54,7 +54,7 @@
           "end_column": {"type": ["integer", "null"], "minimum": 0},
           "function": {"type": ["string", "null"]},
           "action": {"$ref": "#/$defs/action"},
-          "calls": {"$ref": "#/$defs/locations"},
+          "calls": {"type": "array", "items": {"$ref": "#/$defs/location"}},
           "occurrences": {
             "type": "array", "minItems": 1,
             "items": {
@@ -63,7 +63,13 @@
               "properties": {
                 "action": {"$ref": "#/$defs/action"},
                 "fingerprint": {"$ref": "#/properties/findings/items/properties/fingerprint"},
-                "notes": {"$ref": "#/$defs/locations"},
+                "notes": {
+                  "type": "array",
+                  "items": {"oneOf": [
+                    {"$ref": "#/$defs/location"},
+                    {"$ref": "#/$defs/unlocatedNote"}
+                  ]}
+                },
                 "matches": {"$ref": "#/properties/findings/items/properties/matches"},
                 "suppressed": {"type": "boolean"},
                 "reason": {"type": ["string", "null"]}
@@ -96,16 +102,24 @@
         "batch": {"type": "integer", "minimum": 1}
       }
     },
-    "locations": {
-      "type": "array",
-      "items": {
-        "type": "object", "required": ["file", "line", "column"],
-        "properties": {
-          "file": {"$ref": "#/properties/findings/items/properties/file"},
-          "line": {"type": "integer", "minimum": 1},
-          "column": {"type": "integer", "minimum": 1},
-          "message": {"type": "string"}
-        }
+    "unlocatedNote": {
+      "type": "object", "additionalProperties": false,
+      "required": ["message", "file", "offset", "line", "column"],
+      "properties": {
+        "message": {"type": "string"},
+        "file": {"type": "null"},
+        "offset": {"type": "null"},
+        "line": {"type": "null"},
+        "column": {"type": "null"}
+      }
+    },
+    "location": {
+      "type": "object", "required": ["file", "line", "column"],
+      "properties": {
+        "file": {"$ref": "#/properties/findings/items/properties/file"},
+        "line": {"type": "integer", "minimum": 1},
+        "column": {"type": "integer", "minimum": 1},
+        "message": {"type": "string"}
       }
     }
   }
