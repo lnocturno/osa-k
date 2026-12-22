@@ -162,6 +162,7 @@ subprocess.run([*sys.argv[2:], "../shared.c"], cwd=module, check=True)
                 verify_steps(data, json.loads((directory / "policy.json").read_bytes()))
 
     def test_kbuild_checks_required_kernel_sources_only_in_full_runs(self):
+        (self.root / "src/alias.c").symlink_to("core/sample.c")
         manifest = self.isolated_settings() / "project.json"
         project = json.loads(manifest.read_bytes())
         project["ops"]["commands"]["build_context"] = {
@@ -170,6 +171,7 @@ subprocess.run([*sys.argv[2:], "../shared.c"], cwd=module, check=True)
         for index, (paths, args, expected) in enumerate((
             ([], [], 0),
             (["src/core/sample.c"], [], 0),
+            (["src/alias.c"], [], 0),
             (["src/core/missing.c"], [], 2),
             (["src/core/missing.c"], ["src/core/sample.c"], 0),
         )):
