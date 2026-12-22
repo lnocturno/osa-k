@@ -61,6 +61,7 @@ def execute(root, project, check, *, invocation, jobs, shared=None, build=None,
     write_record(manifest, data)
     print_phase(tool, "Start")
     result = AnalysisResult.incomplete(tool, "Coordinator did not complete")
+    resolve_sources = None
     try:
         data["project_executables"] = requirements.executables(project, check, environment)
         with measure(invocation.timing, tool + "_metadata"):
@@ -99,9 +100,9 @@ def execute(root, project, check, *, invocation, jobs, shared=None, build=None,
             status = run(command, env=environment, stdout=output, stderr=subprocess.STDOUT,
                          progress=f"{tool}: analysis",
                          cancel_timeout=10).returncode
-        if spec.family == "kbuild" and project.ops.required_sources and status in (0, 1):
-            data["project_info"]["required_sources"] = project.ops.resolved_sources()
         result = session.receive(tool, status)
+        if spec.family == "kbuild" and project.ops.required_sources:
+            resolve_sources = project.ops.resolved_sources
     except (Interrupted, KeyboardInterrupt) as error:
         status = 128 + error.signum if isinstance(error, Interrupted) else 130
         result = AnalysisResult.interrupted(tool, status)
@@ -111,7 +112,8 @@ def execute(root, project, check, *, invocation, jobs, shared=None, build=None,
     finally:
         print_phase(tool, "Result")
         with measure(invocation.timing, tool + "_report"):
-            result = session.finish(data, result, require_coverage=require_coverage, audit=audit)
+            result = session.finish(data, result, require_coverage=require_coverage, audit=audit,
+                                    resolve_sources=resolve_sources)
             print_phase(tool, "Reports")
             report_inventory(destination)
     return result.status
