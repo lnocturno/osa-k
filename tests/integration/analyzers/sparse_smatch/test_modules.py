@@ -12,6 +12,7 @@ from jsonschema import Draft202012Validator
 
 from osa_k.analyzers.sparse_smatch.coverage import verify_steps
 from osa_k.reporting.invocation import read_invocation
+from osa_k.reporting.snapshot import load
 from tests.fixtures.project import KIT
 from .fixture import SparseSmatchRunnerCase
 
@@ -34,6 +35,8 @@ from pathlib import Path
 module = Path(sys.argv[1])
 if module.name == os.environ.get("STOP"):
     sys.exit(1)
+if module.name == os.environ.get("FIXTURE_ALIAS_MODULE"):
+    (module.parent / "alias.c").symlink_to(module / "sample.c")
 print("  CHECK   sample.c", flush=True)
 if module.name != os.environ.get("OMIT"):
     subprocess.run([*sys.argv[2:], "sample.c"], cwd=module, check=True)
@@ -186,6 +189,33 @@ subprocess.run([*sys.argv[2:], "../shared.c"], cwd=module, check=True)
                 self.assertIn("Missing required sources for driver: src/core/missing.c", result.stdout)
             else:
                 read_invocation(run)
+
+    def test_duplicate_created_by_kbuild_preserves_driver_results(self):
+        manifest = self.isolated_settings() / "project.json"
+        project = json.loads(manifest.read_bytes())
+        project["ops"]["commands"]["build_context"] = {
+            "command": [sys.executable, "context.py"], "required_source_targets": ["driver"]}
+        manifest.write_text(json.dumps(project))
+        context = dict(environment={}, metadata={}, required_sources={"driver": ["src/core/sample.c", "src/alias.c"]})
+        (self.root / "context.py").write_text(f"print({json.dumps(context)!r})\n")
+        env = dict(self.env, FIXTURE_ALIAS_MODULE="core", FIXTURE_DIAGNOSTIC="sample.c:4: warning: test")
+        for tool in ("sparse", "smatch"):
+            with self.subTest(tool=tool):
+                run = self.root / f"duplicate-{tool}"
+                result = subprocess.run([KIT / "osa-k", "run", tool, "--run-dir", run], cwd=self.root,
+                                        env=env, capture_output=True, text=True, timeout=30)
+                (self.root / "src/alias.c").unlink()
+                self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+                directory = run / "reports" / tool
+                record = json.loads((directory / "run.json").read_bytes())
+                self.assertEqual((record["outcome"], record["status"]), ("incomplete", 2))
+                self.assertIn("Duplicate required source for driver", record["failures"][0]["message"])
+                self.assertEqual((record["driver_status"], record["findings"]), (1, 2))
+                self.assertEqual((record["coverage"]["selected"], record["coverage"]["completed"]), (2, 2))
+                self.assertIn("kbuild_check", record["timing"])
+                evidence = load(directory, "findings.json.zst", record["evidence_sha256"])
+                self.assertEqual(evidence["counts"]["active"], 2)
+                self.assertIn("Duplicate required source", (directory / "summary.log").read_text())
 
     def test_completed_inputs_must_cover_required_groups_only_on_full_scans(self):
         path = self.isolated_settings() / "sparse/config.json"
