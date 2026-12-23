@@ -50,6 +50,8 @@ class Replay(ManagedProject):
         docs.mkdir(parents=True)
         (docs / "checkpatch.rst").touch()
         (scripts / "const_structs.checkpatch").touch()
+        self.type_macros = scripts / "type_macros.checkpatch"
+        self.type_macros.write_text("FIXTURE_DATA\n")
         self.dictionary = scripts / "spelling.txt"
         self.dictionary.touch()
 

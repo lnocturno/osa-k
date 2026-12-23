@@ -5,6 +5,7 @@ from itertools import combinations
 from pathlib import PurePosixPath
 
 from osa_k import SCHEMA_VERSION
+from osa_k.analyzers import checkpatch
 from .findings import occurrences
 from .metadata import clean_worktree
 from .snapshot import full_scan
@@ -111,7 +112,7 @@ def compare(current, previous):
 
 def checkpatch_gaps(run):
     gaps = []
-    assets = {"spelling.txt", "const_structs.checkpatch", "checkpatch.rst"}
+    assets = {*checkpatch.SCRIPT_DATA, PurePosixPath(checkpatch.DOCUMENTATION).name}
     if not assets <= run["tool"].get("data_sha256", {}).keys():
         gaps.append("tool_data")
     for name in ("perl", "git"):

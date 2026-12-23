@@ -8,6 +8,7 @@ import tempfile
 from pathlib import Path
 
 from osa_k import __version__
+from osa_k.analyzers import checkpatch
 from osa_k.registry import ANALYZERS
 from osa_k.runtime.process import executable_path
 from osa_k.reporting.policy import policy_exception_lines, policy_exception_sections
@@ -50,8 +51,8 @@ def clean_worktree(record):
 
 def tool_assets(tool, path):
     if tool == "checkpatch":
-        assets = (path.with_name("spelling.txt"), path.with_name("const_structs.checkpatch"),
-                  path.parent.parent / "Documentation/dev-tools/checkpatch.rst")
+        assets = [path.with_name(name) for name in checkpatch.SCRIPT_DATA]
+        assets.append(path.parent.parent / checkpatch.DOCUMENTATION)
         return {asset.name: hashlib.sha256(asset.read_bytes()).hexdigest()
                 for asset in assets if asset.is_file()}
     return {}

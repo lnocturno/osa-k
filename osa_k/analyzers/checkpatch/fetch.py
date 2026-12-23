@@ -11,6 +11,8 @@ import time
 
 from osa_k.runtime import process
 
+from . import DOCUMENTATION, SCRIPT_DATA
+
 REPOSITORY = "https://github.com/torvalds/linux.git"
 MASTER = "refs/heads/master"
 FETCH_SECONDS = 45
@@ -19,9 +21,8 @@ CURL = ("curl", "--disable", "--fail", "--location", "--silent", "--show-error",
         "--connect-timeout", "4")
 FILES = (
     "scripts/checkpatch.pl",
-    "scripts/spelling.txt",
-    "scripts/const_structs.checkpatch",
-    "Documentation/dev-tools/checkpatch.rst",
+    *(f"scripts/{name}" for name in SCRIPT_DATA),
+    DOCUMENTATION,
 )
 
 
