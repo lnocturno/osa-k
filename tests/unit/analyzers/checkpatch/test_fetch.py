@@ -9,6 +9,14 @@ from unittest.mock import patch
 
 from osa_k.analyzers.checkpatch import fetch
 
+EXPECTED_FILES = (
+    "scripts/checkpatch.pl",
+    "scripts/spelling.txt",
+    "scripts/const_structs.checkpatch",
+    "scripts/type_macros.checkpatch",
+    "Documentation/dev-tools/checkpatch.rst",
+)
+
 
 class FetchTest(unittest.TestCase):
     def setUp(self):
@@ -40,8 +48,8 @@ class FetchTest(unittest.TestCase):
         self.assertIn("--parallel", command)
         self.assertIn("--fail-early", command)
         self.assertIn("--retry-all-errors", command)
-        self.assertEqual(command.count("--output"), len(fetch.FILES))
-        for name in fetch.FILES:
+        self.assertEqual(command.count("--output"), len(EXPECTED_FILES))
+        for name in EXPECTED_FILES:
             index = command.index(f"https://raw.githubusercontent.com/torvalds/linux/{self.sha}/{name}")
             self.assertEqual(command[index - 2], "--output")
             path = Path(command[index - 1])
@@ -55,8 +63,8 @@ class FetchTest(unittest.TestCase):
         self.assertEqual(receipt[:3], [f"Repository: {fetch.REPOSITORY}", f"Ref: {fetch.MASTER}",
                                        "Commit: " + self.sha])
         self.assertEqual(receipt[3:], [f"{hashlib.sha256(name.encode()).hexdigest()}  {name}"
-                                      for name in fetch.FILES])
-        for name in fetch.FILES:
+                                      for name in EXPECTED_FILES])
+        for name in EXPECTED_FILES:
             path = self.output / name
             self.assertEqual(path.stat().st_mode & 0o777, 0o755 if name.endswith(".pl") else 0o644)
         with self.assertRaises(ValueError):

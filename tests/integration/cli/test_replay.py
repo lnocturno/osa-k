@@ -133,6 +133,13 @@ class Replay(ManagedProject):
         del self.env["EXTRA"]
         self.assertIn("Replay differs", self.command("replay", "--run", directory.parents[1], status=2))
 
+    def test_replay_requires_the_original_type_macros(self):
+        run = self.report().parents[1]
+        self.type_macros.write_text("FIXTURE_VARIANT\n")
+        self.assertIn("data_sha256", self.command("replay", "--run", run, status=2))
+        self.type_macros.unlink()
+        self.assertIn("tool_data", self.command("replay", "--run", run, status=2))
+
     def test_replay_uses_resolved_base_and_rejects_input_changes(self):
         directory = self.report("--base", "HEAD~1")
         self.assertIn("Replay matched", self.command("replay", "--run", directory.parents[1]))

@@ -161,7 +161,8 @@ class ToolIdentityTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             files = ("scripts/checkpatch.pl", "scripts/spelling.txt",
-                     "scripts/const_structs.checkpatch", "Documentation/dev-tools/checkpatch.rst")
+                     "scripts/const_structs.checkpatch", "scripts/type_macros.checkpatch",
+                     "Documentation/dev-tools/checkpatch.rst")
             for name in files:
                 path = root / name
                 path.parent.mkdir(parents=True, exist_ok=True)
