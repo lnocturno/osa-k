@@ -15,6 +15,8 @@ the more specific instructions for each affected subtree.
 - [Analyzer drivers](osa_k/analyzers/AGENTS.md)
 - [Reporting and offline verification](osa_k/reporting/AGENTS.md)
 - [Tests and fixtures](tests/AGENTS.md)
+- [Checkpatch ownership and review](doc/CHECKPATCH.md#ownership-and-review)
+  applies to the imported snapshot, the optional interface and the driver.
 
 Start at the [documentation map](README.md#documentation) and read the
 guides for the affected commands. Keep new or moved guides reachable
@@ -51,6 +53,11 @@ temporary `HOME` so the user's installed link stays intact.
 Report what ran and distinguish a skipped or incomplete check from a pass.
 
 ## Review guidelines
+
+Compare Checkpatch behavior with the pristine script at the pinned Linux
+revision. Leave defects shared with Linux upstream. Do not request local
+fixes for them. Report changes in native behavior or defects in how OSA-K
+invokes the script, validates coverage or applies policy.
 
 Prioritize false clean results, lost diagnostics and mismatched evidence.
 For changes to selection or exceptions, trace one included and one

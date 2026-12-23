@@ -175,8 +175,8 @@ block a later executable. If no candidate works, the probe reports
 override always reports `broken`.
 
 OSA-K checks required binaries, Python support and installed resources,
-including Smatch data and Coccinelle rules, version and builtins. The
-Checkpatch override names a scripts directory. Coccinelle can require
+including Smatch data and Coccinelle rules, version and builtins.
+Checkpatch uses the bundled executable. Coccinelle can require
 `cpp` for iterator models and GNU `sort` for versioned rules. Optional
 metadata probes and dictionaries do not block selection. Only selected
 operations require available command executables.

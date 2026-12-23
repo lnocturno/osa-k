@@ -51,7 +51,7 @@ Checkpatch has three distinct diagnostic layers in this repository:
 
 OSA-K generates a temporary `.checkpatch.conf` from policy, including native
 `--ignore` for `disabled_checks`. Do not maintain another `.checkpatch.conf`, edit
-the installed `checkpatch.pl`, or rely on ad hoc native flags for a shared exception.
+the bundled Linux script, or rely on ad hoc native flags for a shared exception.
 OSA-K applies source-comment and layout exceptions to the native output.
 The policy does not support arbitrary diagnostic text filters.
 
