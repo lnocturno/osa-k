@@ -16,7 +16,7 @@ outside the selected count. The denominators differ by analyzer.
 
 | Tool | Unit | Meaning |
 | --- | --- | --- |
-| Checkpatch | `file` or `patch` | Requested file checks or patch inputs and the native reports received. |
+| Checkpatch | `file` or `patch` | Each requested file or patch and its validated native completion. |
 | CSA and clang-tidy | `translation_unit` | Selected compilation commands, including repeat compilations of one source. |
 | Cppcheck | `translation_unit` | Selected commands in each profile batch. Only completed batches without execution failures contribute completions. |
 | Sparse and Smatch | `translation_unit` | In-scope Kbuild `CHECK` steps matched to individual checker records. |

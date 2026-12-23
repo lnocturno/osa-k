@@ -12,10 +12,6 @@ to try the three ways a project can supply its inputs.
 ## Source checks
 
 Both drivers read tracked sources without requesting a build context.
-Explicit script and rule directories take precedence. Otherwise OSA-K
-searches the caller's `KERNEL_BUILD/scripts` if set, then the module build
-and source trees and `/usr/src/kernels/<release>`. Set `TARGET_KERNEL_RELEASE`
-to search for a release other than the running kernel.
 
 ### Checkpatch
 
@@ -25,10 +21,14 @@ Set `strict` and `max_line_length` explicitly. The optional
 grants no exceptions.
 
 Install Git, diffutils and Perl with `JSON::PP`. OSA-K ships a
-fixed Linux snapshot with its
+[fixed Linux snapshot](CHECKPATCH.md) with its
 dictionaries and the executable. `osa-k locate checkpatch` prints its
-path or exits 3 if unavailable. CI can mount the kit read-only and run
-the analysis offline.
+path or exits 3 if unavailable. Both `project probe --analyzer checkpatch`
+and `self-test --probe` check that Perl can load `JSON::PP`. With a
+working Perl interpreter the project probe reports a missing encoder
+even if `diff` or the script is unavailable. Relative entries in `PATH`,
+`PERL5LIB` and `PERLLIB` refer to the directory where you invoked OSA-K.
+CI can mount the kit read-only and run the analysis offline.
 
 ```sh
 osa-k locate checkpatch
@@ -59,8 +59,12 @@ Install `spatch` with Python support. Workers use Linux process descriptors
 to wait for any completed job. Both `project probe --analyzer coccicheck`
 and `self-test --probe` check that the host allows `pidfd_open`.
 
-Set `COCCINELLE_DIR` to a directory of
-rules or use the kernel rule tree. Use `--rule FILE` to select one rule. A positional path restricts
+Set `COCCINELLE_DIR` to select the rules directly. Otherwise OSA-K searches
+for `scripts/coccinelle` under `KERNEL_BUILD` if set, then the module build
+and source trees and `/usr/src/kernels/<release>`. Set `TARGET_KERNEL_RELEASE`
+to search for a release other than the running kernel.
+
+Use `--rule FILE` to select one rule. A positional path restricts
 source selection independently. Relative paths start at the project root.
 
 ```sh

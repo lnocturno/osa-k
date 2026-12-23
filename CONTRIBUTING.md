@@ -115,6 +115,24 @@ test records or example archives. Artifacts expire after seven days.
 The [upstream check](.github/workflows/upstream.yml) runs separately every
 Monday or on demand. It tests the source and Kbuild examples with current
 Checkpatch, Coccinelle, Sparse and Smatch and records the revisions.
+The job applies the [Checkpatch series](doc/CHECKPATCH.md)
+to Linux master before running the examples. Regular CI verifies the
+committed bundle offline.
+
+For `upstream` only, start in a clean, disposable OSA-K clone. Set
+`LINUX_TREE` to an external Linux checkout and `revision` to the Linux
+commit recorded by the job. Before building the image, commit the trial
+import locally so the Kbuild archive can verify both clean worktrees.
+
+```sh
+python3 vendor/checkpatch/update.py --linux "$LINUX_TREE" "$revision"
+git -c user.name=CI -c user.email=ci@example.org commit --allow-empty \
+    -m "Test Linux $revision" -- vendor/checkpatch
+test -z "$(git status --porcelain)"
+```
+
+Discard the clone after the run. Keep the trial commit out of the
+maintained snapshot.
 
 To reproduce a native job on Linux with Docker Buildx, run as a regular
 user. Choose `py314`, `py315`, `examples`, `kbuild` or `upstream`.

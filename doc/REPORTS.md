@@ -380,4 +380,5 @@ worker streams. Private filenames are for inspection only.
 | Clang-tidy `clang-tidy.json` and `inputs/` | Selected inputs, adaptations, classifications, native logs, YAML diagnostics and per-input completion profiles. |
 | Cppcheck logs and manifests | XML v2 diagnostics in each batch’s `analysis.xml`, rendered messages and notes, original progress, build context, selected inputs and checker coverage. |
 | Coccinelle worker directory | Original logs, source input lists, parser hints, rule status and `findings.json`. |
+| `checkpatch.jsonl` | Native input, diagnostic and completion events in execution order. |
 | `checkpatch.out`, `checkpatch.effective.out` | Native output and the report marking approved findings as `EXEMPT`. |

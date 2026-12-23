@@ -245,7 +245,7 @@ between files and other semantic checks.
 
 | Tool | Additional inputs |
 | --- | --- |
-| Checkpatch | [Checkpatch options](../examples/source/scripts/analyzers/checkpatch/config.json) and a native checkpatch.pl installation. |
+| Checkpatch | [Checkpatch options](../examples/source/scripts/analyzers/checkpatch/config.json) and the [bundled executable](CHECKPATCH.md). |
 | Coccinelle | [Reporting options](../examples/source/scripts/analyzers/coccicheck/config.json) and a rule tree or selected rule. Register `macros` and `iterators` independently as needed. |
 | CSA | [Checker families and external diagnostics](../examples/compiled/scripts/analyzers/csa/config.json). Models can identify project headers that supply contracts. |
 | clang-tidy | [Checks and project API lists](ANALYZERS.md#clang-tidy) and [compiler warning exceptions](ANALYZERS.md#compiler-warning-exceptions). |

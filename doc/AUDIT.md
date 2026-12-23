@@ -128,8 +128,8 @@ that a parser issue was fixed. This audit never changes the verdict.
 
 For `--base` and `--commits`, use an unambiguous commit or ref. If a
 branch and tag share a name, specify `refs/heads/NAME` or `refs/tags/NAME`.
-For Checkpatch, keep the exact [native snapshot](ANALYZERS.md#checkpatch),
-project and kit revisions and any local changes. Compare `selection.base`
+For Checkpatch, keep the exact project and kit revisions and any local
+changes. The kit includes the [native snapshot](ANALYZERS.md#checkpatch). Compare `selection.base`
 and `sources.json` patch digests for revision-based runs. Preserve stdin
 separately. The audit lists missing evidence in `reproduction.gaps`, including
 dirty or unknown worktrees, external configuration and missing asset hashes.
@@ -137,14 +137,14 @@ An empty list cannot guarantee access to the original files or environment.
 A digest alone cannot reconstruct a patch.
 
 ```sh
-CHECKPATCH_PATH=/opt/checkpatch/scripts osa-k replay checkpatch \
+osa-k replay checkpatch \
     --root /path/to/clean/project --run ./current
 ```
 
 Replay supports completed full, diff and commit-range checks on clean
 project and OSA-K Git checkouts at the recorded revisions. Supply the original
-scope environment and use `--config-dir` if necessary. Install the original
-Checkpatch snapshot and matching versions of Perl and Git. Replay requires
+scope environment and use `--config-dir` if necessary. Install matching
+versions of Perl and Git. Replay requires
 hashes for all companion files, including `type_macros.checkpatch`.
 It verifies the recorded inputs, resolves the range from the saved commit ID and starts
 a new managed session. It never switches branches, downloads tools, executes

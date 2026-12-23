@@ -12,7 +12,7 @@ on another machine without rebuilding the project.
 
 | Analyzer | Command | Required input |
 | --- | --- | --- |
-| Checkpatch | `osa-k run checkpatch` | Tracked sources, selected files or a patch |
+| [Checkpatch](doc/CHECKPATCH.md) | `osa-k run checkpatch` | Tracked sources, selected files or a patch |
 | Coccinelle | `osa-k run coccicheck` | Sources and semantic patch rules |
 | Clang Static Analyzer (CSA) | `osa-k run csa` | Compilation database |
 | clang-tidy | `osa-k run clang-tidy` | Compilation database |
