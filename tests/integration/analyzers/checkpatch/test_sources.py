@@ -2,11 +2,11 @@
 
 import os
 import json
-import unittest
+import shutil
 
 from tests.fixtures.checkpatch import diagnostic as event_fields, stub
+from tests.requirements import requires_checkpatch
 from .fixture import (
-    CHECKPATCH,
     CLEAN_TOTAL,
     ECHO_PATCH,
     CheckpatchScanCase,
@@ -14,6 +14,55 @@ from .fixture import (
 
 
 class CheckpatchScanSourcesTest(CheckpatchScanCase):
+    @requires_checkpatch()
+    def test_stdin_cannot_borrow_a_marker_through_a_checkout_alias(self):
+        patch = ("diff --git a/src/core/sample.c b/src/core/sample.c\n"
+                 "--- a/src/core/sample.c\n+++ b/src/core/sample.c\n@@ -1,2 +1,2 @@\n"
+                 " /* checkpatch-suppress VOLATILE ; Signal handler flag. */\n"
+                 "-int flag;\n+volatile int flag;\n"
+                 "diff --git a/src/core/other.c d/src/core/other.c\n"
+                 "--- a/src/core/other.c\n+++ d/src/core/other.c\n@@ -1,2 +1,2 @@\n"
+                 " /* Other file. */\n-int flag;\n+volatile int flag;\n")
+        alias = self.source.with_name("other.c")
+        for linked in (False, True):
+            if linked:
+                alias.symlink_to(self.source.name)
+            result = self.run_driver("checkpatch", "-", input=patch, cwd=self.bin,
+                                     env=dict(self.env, PATH=os.environ["PATH"]))
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            self.assertIn("1 approved VOLATILE", result.stderr)
+            self.assertIn("FILE: src/core/other.c:2:", result.stdout)
+            self.assertIn("Completed patches: 1/1", result.stdout)
+
+    @requires_checkpatch("diff")
+    def test_file_scan_keeps_the_callers_relative_diff_on_path(self):
+        (self.bin / "perl").unlink()
+        selected = self.root / "selected"
+        self.executable(self.bin / "diff", f"""
+            import os, sys
+            from pathlib import Path
+            Path({str(selected)!r}).touch()
+            os.execv({shutil.which("diff")!r}, sys.argv)
+        """)
+        self.source.write_text("int value;\n")
+        result = self.run_driver("checkpatch", env=dict(self.env, PATH="bin:" + os.environ["PATH"]))
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertTrue(selected.exists())
+        self.assertIn("Completed files: 1/1", result.stdout)
+
+    @requires_checkpatch("diff")
+    def test_non_utf8_quote_preserves_exact_source_matching_and_output(self):
+        marker = b"/* checkpatch-suppress INVALID_UTF8 ; Preserve the original bytes. */\n"
+        source = b"int value; /* caf\xe9 */\n"
+        for annotated in (False, True):
+            self.source.write_bytes((marker if annotated else b"") + source)
+            result = self.run_driver("checkpatch", env=dict(self.env, PATH=os.environ["PATH"]))
+            self.assertEqual(result.returncode, 0 if annotated else 1, result.stdout + result.stderr)
+            effective = (self.root / ".osa-k/checkpatch.effective.out").read_bytes()
+            self.assertIn(b"+int value; /* caf\xe9 */", effective)
+            self.assertIn(b"EXEMPT:INVALID_UTF8:" if annotated else b"CHECK:INVALID_UTF8:", effective)
+            self.assertIn("Completed files: 1/1", result.stdout)
+
     def test_scan_excludes_present_and_absent_submodules(self):
         self.add_gitlink("src/vendor")
         self.add_gitlink("src/absent", present=False)
@@ -94,7 +143,7 @@ class CheckpatchScanSourcesTest(CheckpatchScanCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual((self.root / ".osa-k/checkpatch.out").read_text(), vendor + CLEAN_TOTAL)
 
-    @unittest.skipUnless(CHECKPATCH.is_file(), "missing bundled Checkpatch")
+    @requires_checkpatch("diff")
     def test_real_checkpatch_checks_files_after_submodule_and_preserves_failure(self):
         self.source.write_text("int before(int value) {return value+1;}\n")
         after = self.root / "src/zz_after.c"
@@ -113,7 +162,7 @@ class CheckpatchScanSourcesTest(CheckpatchScanCase):
                 self.assertIn(f"FILE: {prefix}src/zz_after.c:", output)
                 self.assertNotIn("No such file or directory", result.stderr)
 
-    @unittest.skipUnless(CHECKPATCH.is_file(), "missing bundled Checkpatch")
+    @requires_checkpatch("diff")
     def test_real_checkpatch_cannot_accept_an_unreadable_selected_file(self):
         missing = self.source.with_name("missing.c")
         result = self.run_driver(

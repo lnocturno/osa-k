@@ -152,6 +152,18 @@ class Fixture(unittest.TestCase):
             case()
         self.assertEqual(str(skipped.exception), reason)
 
+    def test_probe_requires_json_pp_in_the_selected_perl(self):
+        perl = self.work / "perl"
+        perl.write_text('#!/bin/sh\nif [ "$1" = "-MJSON::PP" ]; then exit 1; fi\n')
+        perl.chmod(0o755)
+        env = dict(os.environ, PATH=str(self.work) + os.pathsep + os.environ["PATH"])
+        result = subprocess.run([sys.executable, "-B", KIT / "osa-k", "self-test", "--probe", "--format", "json"],
+                                cwd=self.work, env=env, capture_output=True, timeout=30)
+        self.assertEqual(result.returncode, 2, result.stderr)
+        record = json.loads(result.stdout)
+        self.assertEqual(record["resources"]["perl"], str(perl))
+        self.assertIn("Unavailable: Perl module JSON::PP", record["errors"])
+
     def test_noisy_sort_cannot_corrupt_probe_json(self):
         cppcheck = self.cppcheck(self.work, "2.22.0")
         sort = self.work / "sort"
@@ -165,6 +177,22 @@ class Fixture(unittest.TestCase):
         self.assertEqual(record["state"], "incomplete")
         self.assertEqual(record["resources"]["cppcheck"], str(cppcheck))
         self.assertTrue(any("sort -CV" in error for error in record["errors"]))
+
+    def test_missing_diff_skips_only_the_native_file_test(self):
+        shutil.copy(KIT / "tests/requirements.py", self.checkout / "tests")
+        for name in ("git", "perl"):
+            (self.work / name).symlink_to(sys.executable)
+        with patch.dict(os.environ, PATH=str(self.work)):
+            result = self.check("""import unittest
+from tests.requirements import requires_checkpatch
+
+class Fixture(unittest.TestCase):
+    @requires_checkpatch("diff")
+    def test_native(self): self.fail("missing diff")
+    def test_stub(self): pass
+""", 2, "incomplete")
+        self.assertEqual((result["tests"], result["skipped"], result["failures"]), (2, 1, 0))
+        self.assertEqual(result["problems"][0]["reason"], "Unavailable: diff")
 
     def test_incomplete_discovery_skips_and_interruptions(self):
         prefix = "import unittest\nclass Case(unittest.TestCase):\n    def test_it(self): "

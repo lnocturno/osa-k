@@ -3,7 +3,6 @@
 import shutil
 
 from tests.fixtures.checkpatch import stub
-from tests.requirements import CHECKPATCH as CHECKPATCH
 from tests.fixtures.driver import DriverTest
 
 GIT = shutil.which("git")

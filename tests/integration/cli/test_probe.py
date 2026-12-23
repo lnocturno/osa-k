@@ -1,6 +1,7 @@
 """Exercise static declarations and selected dependency probes without a build."""
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -9,6 +10,7 @@ from jsonschema import Draft202012Validator
 
 from tests.fixtures.managed import ManagedProject
 from tests.fixtures.project import KIT, forbid_execution
+from tests.requirements import requires_checkpatch
 
 
 class ProbeTest(ManagedProject):
@@ -74,6 +76,68 @@ class ProbeTest(ManagedProject):
                 self.assertEqual((error["kind"], error["state"]), ("project_dependency", state))
                 self.assertEqual(error["name"], "ProjectOps.compile_commands")
             (self.root / "export").touch()
+
+    def test_checkpatch_needs_the_perl_json_encoder_even_when_version_works(self):
+        (self.root / "perl").unlink()
+        self.executable("perl", """
+            import sys
+            if "--version" in sys.argv:
+                print("version OK")
+            elif "-MJSON::PP" in sys.argv:
+                sys.exit("Can't locate JSON/PP.pm")
+        """)
+        row = self.probe("--analyzer", "checkpatch", status=2)["checkpatch"]
+        error, = row["errors"]
+        self.assertEqual((error["kind"], error["state"], error["name"]),
+                         ("tool_dependency", "missing", "JSON::PP"))
+        self.assertIsNone(row["observed_sha256"])
+
+        (self.root / "diff").unlink()
+        row = self.probe("--analyzer", "checkpatch", status=2)["checkpatch"]
+        self.assertCountEqual([(e["kind"], e["state"], e["name"]) for e in row["errors"]],
+                              [("tool_dependency", "missing", name) for name in ("diff", "JSON::PP")])
+        self.assertIsNone(row["observed_sha256"])
+
+    def run_checkpatch(self, caller, run, *args, status=0):
+        result = subprocess.run([sys.executable, "-B", KIT / "osa-k", "run", "checkpatch",
+                                 "--root", self.root, "--config-dir", "settings", "--run-dir", run, *args],
+                                env=self.env, cwd=caller, capture_output=True, timeout=30)
+        self.assertEqual(result.returncode, status, result.stdout + result.stderr)
+        return json.loads((run / "reports/checkpatch/run.json").read_bytes())
+
+    @requires_checkpatch("diff")
+    def test_checkpatch_uses_the_callers_perl_libraries_for_probe_and_scan(self):
+        caller = self.root / "caller"
+        library = caller / "perllib"
+        library.mkdir(parents=True)
+        (library / "CallerOnly.pm").write_text("package CallerOnly; 1;\n")
+        (self.root / "src/unit.c").write_text("int value;\n")
+        base = dict(self.env, HOME=str(caller), PATH=os.environ["PATH"], PERL5OPT="-MCallerOnly")
+        other = self.root / "job:1"
+        other.mkdir()
+        for directory, paths in ((caller, dict(PERL5LIB="missing:perllib")),
+                                 (caller, dict(PERLLIB="missing:perllib")),
+                                 (other, dict(PERL5LIB=str(library), PERLLIB="unused"))):
+            with self.subTest(paths=paths):
+                self.env = dict(base, **paths)
+                row = self.probe("--analyzer", "checkpatch", cwd=directory)["checkpatch"]
+                self.assertIsNotNone(row["observed_sha256"])
+                record = self.run_checkpatch(directory, self.root / "-".join(paths), "--require-coverage")
+                self.assertEqual(record["tool"]["version"]["status"], 0)
+                self.assertEqual(record["coverage"]["completed"], 1)
+
+    def test_unrepresentable_path_only_blocks_selected_checkpatch_inputs(self):
+        caller = self.root / "job:1"
+        caller.mkdir()
+        self.env.update(HOME=str(caller), PATH=f"bin:{self.root}")
+        for file, outcome, status in (("src/vendor/ignored.c", "skipped", 0), ("src/unit.c", "incomplete", 2)):
+            with self.subTest(file=file):
+                record = self.run_checkpatch(caller, self.root / outcome, file, status=status)
+                self.assertEqual(record["outcome"], outcome)
+                self.assertIsNone(record["tool"]["version"]["status"])
+                self.assertIn("relative PATH", record["tool"]["version"]["output"])
+                if outcome == "incomplete":
+                    self.assertIn("relative PATH", record["failures"][0]["message"])
 
     def test_selected_ops_without_make_or_unrelated_python(self):
         doc = json.loads(self.manifest.read_bytes())

@@ -67,6 +67,7 @@ class LayoutTest(unittest.TestCase):
     def test_annotated_comment_stops_before_the_next_statement(self):
         for rule in ("TYPO_SPELLING", "PREFER_FALLTHROUGH"):
             source = f"/* checkpatch-suppress {rule} ; Preserve wording. */\n/* text\n */\nbreak;"
+            self.assertEqual(bool(review(source, rule, 1)), rule == "PREFER_FALLTHROUGH")
             self.assertTrue(review(source, rule, 2))
             self.assertTrue(review(source, rule, 3))
             self.assertFalse(review(source, rule, 4))

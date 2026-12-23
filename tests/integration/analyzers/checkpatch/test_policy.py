@@ -2,14 +2,11 @@
 
 import os
 import json
-import unittest
-from tests.fixtures.checkpatch import stub
 from pathlib import Path
 
-from .fixture import (
-    CHECKPATCH,
-    CheckpatchScanCase,
-)
+from tests.fixtures.checkpatch import stub
+from tests.requirements import requires_checkpatch
+from .fixture import CheckpatchScanCase
 
 
 class CheckpatchScanPolicyTest(CheckpatchScanCase):
@@ -48,7 +45,7 @@ emit()
         self.assertFalse(Path(config["path"]).exists())
         self.assertFalse((self.root / "scripts/checkpatch/.checkpatch.conf").exists())
 
-    @unittest.skipUnless(CHECKPATCH.is_file(), "missing bundled Checkpatch")
+    @requires_checkpatch("diff")
     def test_repository_policy_overrides_caller_configuration(self):
         self.source.write_text("int sample(int value) {return value+1;}\n")
         before = self.source.read_bytes()
@@ -62,7 +59,7 @@ emit()
         self.assertEqual(self.source.read_bytes(), before)
         self.assertFalse(list(self.root.rglob("*.EXPERIMENTAL-checkpatch-fixes")))
 
-    @unittest.skipUnless(CHECKPATCH.is_file(), "missing bundled Checkpatch")
+    @requires_checkpatch("diff")
     def test_default_policy_keeps_unrelated_diagnostics_active(self):
         self.source.write_text("typedef unsigned int fixture_counter;\n"
                                "void sample(void) {BUG();}\n")
@@ -74,7 +71,7 @@ emit()
         self.assertNotIn(":SPDX_LICENSE_TAG:", result.stdout)
         self.assertIn("[SPACING]", result.stdout)
 
-    @unittest.skipUnless(CHECKPATCH.is_file(), "missing bundled Checkpatch")
+    @requires_checkpatch("diff")
     def test_scan_preserves_upstream_userspace_classification(self):
         # Linux checkpatch.pl recognizes userspace by the tools/ or scripts/ prefix.
         manifest = self.isolated_settings() / "project.json"
@@ -94,7 +91,7 @@ emit()
         self.assertIn(":SPACING:", report)
         self.assertNotIn(":STRCPY:", report)
 
-    @unittest.skipUnless(CHECKPATCH.is_file(), "missing bundled Checkpatch")
+    @requires_checkpatch()
     def test_diff_vendor_scope_and_override(self):
         sources = ["src/vendor/vendor.c", "src/vendor/quoted\tname.c",
                    "src/vendor-other.c", "src/core/first_party.c"]

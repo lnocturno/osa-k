@@ -44,6 +44,18 @@ def requires_cppcheck(*helpers):
     return unittest.skipIf(bool(reason), reason)
 
 
+@cache
+def requires_checkpatch(*helpers):
+    """Keep stub-based tests independent of the native Checkpatch installation."""
+    for name in ("git", "perl", *helpers):
+        if not shutil.which(name):
+            return unittest.skip(f"Unavailable: {name}")
+    if not CHECKPATCH.is_file():
+        return unittest.skip("missing bundled Checkpatch")
+    missing = probe_command(["perl", *JSON_PP_PROBE])["status"] != 0
+    return unittest.skipIf(missing, "Unavailable: Perl module JSON::PP")
+
+
 def probe():
     tools = (*KBUILD_TOOLS, "cc", "clang", "clang-tidy", "cpp", "cppcheck", "gcc", "make", "perl", "diff", "sort", "spatch")
     paths = {tool: shutil.which(tool) for tool in tools}
