@@ -127,8 +127,8 @@ class ToolIdentityTest(unittest.TestCase):
             Path("bin").mkdir()
             Path("bin/perl").symlink_to(sys.executable)
             Path("checkpatch.pl").write_text("print('version from fixture')")
-            env = {"CHECKPATCH_PATH": directory, "PATH": "bin"}
-            info = metadata.tool_info("checkpatch", env)
+            with patch("osa_k.kernel_scripts.CHECKPATCH", Path(directory) / "checkpatch.pl"):
+                info = metadata.tool_info("checkpatch", {"PATH": "bin"})
             self.assertEqual(info["version"]["output"], "version from fixture")
             Path("bin/checkpatch-helper").symlink_to(sys.executable)
             with patch.dict(os.environ, PATH="bin"):
@@ -148,18 +148,14 @@ class ToolIdentityTest(unittest.TestCase):
     def test_checkpatch_metadata_resolves_the_same_script_as_the_driver(self):
         with patch.dict(os.environ, TARGET_KERNEL_RELEASE="fixture-target", clear=True), \
                 patch.object(metadata, "probe", return_value={"status": 0, "output": "Version: 1"}):
-            expected = "/lib/modules/fixture-target/build/scripts/checkpatch.pl"
+            expected = str(Path(__file__).resolve().parents[3] / "vendor/checkpatch/linux/scripts/checkpatch-json.pl")
             self.assertEqual(metadata.tool_info("checkpatch")["binary"], expected)
             os.environ["KERNEL_BUILD"] = "/probe"
-            self.assertEqual(metadata.tool_info("checkpatch")["binary"],
-                             "/probe/scripts/checkpatch.pl")
-            with patch.dict(os.environ, CHECKPATCH_PATH="/custom/scripts"):
-                self.assertEqual(metadata.tool_info("checkpatch")["binary"],
-                                 "/custom/scripts/checkpatch.pl")
+            self.assertEqual(metadata.tool_info("checkpatch")["binary"], expected)
 
-    def test_checkpatch_report_identifies_the_complete_downloaded_snapshot(self):
+    def test_checkpatch_report_identifies_the_complete_bundle(self):
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
+            root = Path(directory) / "linux"
             files = ("scripts/checkpatch.pl", "scripts/spelling.txt",
                      "scripts/const_structs.checkpatch", "scripts/type_macros.checkpatch",
                      "Documentation/dev-tools/checkpatch.rst")
@@ -168,8 +164,8 @@ class ToolIdentityTest(unittest.TestCase):
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(name)
             source = "Repository: fixture\nCommit: " + "1" * 40 + "\n"
-            (root / "scripts/checkpatch-source.txt").write_text(source)
-            with patch.dict(os.environ, CHECKPATCH_PATH=str(root / "scripts")), \
+            (root.parent / "SOURCE").write_text(source)
+            with patch("osa_k.kernel_scripts.CHECKPATCH", root / "scripts/checkpatch.pl"), \
                     patch.object(metadata, "probe", return_value={"status": 0, "output": "v1"}):
                 info = metadata.tool_info("checkpatch")
             self.assertEqual(info["source"], source)

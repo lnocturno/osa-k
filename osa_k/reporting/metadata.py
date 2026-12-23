@@ -10,7 +10,7 @@ from pathlib import Path
 from osa_k import __version__
 from osa_k.analyzers import checkpatch
 from osa_k.registry import ANALYZERS
-from osa_k.runtime.process import executable_path
+from osa_k.runtime.process import anchor_tool_paths, executable_path
 from osa_k.reporting.policy import policy_exception_lines, policy_exception_sections
 from osa_k.reporting.reports import report_section
 
@@ -63,12 +63,18 @@ def tool_info(tool, env=os.environ):
     if tool == "checkpatch":
         path = Path(executable)
         perl = executable_path("perl", env)
-        if perl:
-            with tempfile.TemporaryDirectory(prefix="osa-k-version-") as scratch:
-                version = probe([perl, str(path), "--version"], env, cwd=scratch)
+        command = [perl or "perl", str(path), "--version"]
+        if not perl:
+            version = {"command": command, "status": None, "output": "Executable unavailable: perl"}
         else:
-            version = {"command": ["perl", str(path), "--version"], "status": None,
-                       "output": "Executable unavailable: perl"}
+            try:
+                child = dict(env)
+                anchor_tool_paths(child)
+                with tempfile.TemporaryDirectory(prefix="osa-k-version-") as scratch:
+                    version = probe(command, child, cwd=scratch)
+            except (OSError, ValueError) as error:
+                # Only a scan with selected inputs requires a usable child environment.
+                version = {"command": command, "status": None, "output": str(error)}
     else:
         binary = executable_path(executable, env)
         if not binary:
@@ -80,7 +86,7 @@ def tool_info(tool, env=os.environ):
     result = {"binary": str(path), "version": version}
     if path.is_file():
         result["sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
-    source = path.with_name(f"{tool}-source.txt")
+    source = path.parents[2] / "SOURCE" if tool == "checkpatch" else path.with_name(f"{tool}-source.txt")
     if source.is_file():
         result["source"] = source.read_text()
     if tool == "checkpatch":

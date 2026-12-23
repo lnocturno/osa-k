@@ -83,10 +83,11 @@ def negative_checks(root, project, env):
     shutil.rmtree(run)
 
     run = OUT / "incomplete"
-    cli("run", "checkpatch", "--root", root, "--run-dir", run, status=2, CHECKPATCH_PATH=str(root / "absent"))
+    source.write_text("/* checkpatch-suppress INVALID */\nint value;\n")
+    cli("run", "checkpatch", "--root", root, "--run-dir", run, status=2)
     rejection = cli("report", "verify", "--run", run, "--expect-status", "2", status=2, record=True)
     if rejection["state"] != "incomplete" or not rejection["failures"]:
-        raise RuntimeError("A missing checker must produce an incomplete report")
+        raise RuntimeError("An invalid exception must produce an incomplete report")
     shutil.rmtree(run)
 
 

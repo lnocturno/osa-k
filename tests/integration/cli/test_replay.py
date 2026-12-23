@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 
+from tests.fixtures.checkpatch import stub
 from tests.fixtures.managed import ManagedProject
 from tests.fixtures.project import KIT
 
@@ -26,26 +27,23 @@ class Replay(ManagedProject):
         shutil.copytree(KIT / "osa_k", kit / "osa_k", ignore=shutil.ignore_patterns("__pycache__"))
         shutil.copyfile(KIT / "osa-k", kit / "osa-k")
         subprocess.run(["git", "init", "-q"], cwd=kit, check=True)
-        self.commit(kit)
         self.kit = kit / "osa-k"
         self.env["PYTHONPATH"] = str(kit)
         (self.root / "build").mkdir()
         (self.root / "build/tracked").touch()
         self.commit(self.root)
         (self.root / "src/unit.c").write_text("int value;\n")
-        self.commit(self.root)
-        scripts = Path(self.enterContext(tempfile.TemporaryDirectory())) / "scripts"
+        scripts = kit / "vendor/checkpatch/linux/scripts"
         scripts.mkdir(parents=True)
-        self.env["CHECKPATCH_PATH"] = str(scripts)
-        self.executable(scripts / "checkpatch.pl", """
-            import os, sys
-            print("src/unit.c has no obvious style problems and is ready for submission.")
+        shutil.copy2(KIT / "vendor/checkpatch/linux/scripts/checkpatch-json.pl", scripts)
+        stub(self.root, """
+            import os
             if os.getenv("EXTRA"):
-                print("CHECK:STYLE: test\\n#1: FILE: src/unit.c:1:\\n+int value;\\n")
-                print("total: 0 errors, 0 warnings, 1 checks, 1 lines checked")
+                emit([("CHECK", "STYLE", "test\\n#1: FILE: src/unit.c:1:\\n+int value;")])
                 sys.exit(1)
-            print("total: 0 errors, 0 warnings, 0 checks, 1 lines checked")
+            emit()
         """)
+        self.commit(self.root)
         docs = scripts.parent / "Documentation/dev-tools"
         docs.mkdir(parents=True)
         (docs / "checkpatch.rst").touch()
@@ -54,6 +52,7 @@ class Replay(ManagedProject):
         self.type_macros.write_text("FIXTURE_DATA\n")
         self.dictionary = scripts / "spelling.txt"
         self.dictionary.touch()
+        self.commit(kit)
 
     def command(self, action, *options, status=0):
         proc = subprocess.run([sys.executable, "-B", self.kit, action, "checkpatch",
@@ -136,7 +135,7 @@ class Replay(ManagedProject):
     def test_replay_requires_the_original_type_macros(self):
         run = self.report().parents[1]
         self.type_macros.write_text("FIXTURE_VARIANT\n")
-        self.assertIn("data_sha256", self.command("replay", "--run", run, status=2))
+        self.assertIn("osa_k_worktree", self.command("replay", "--run", run, status=2))
         self.type_macros.unlink()
         self.assertIn("tool_data", self.command("replay", "--run", run, status=2))
 
@@ -147,7 +146,7 @@ class Replay(ManagedProject):
         self.assertIn("scope_environment", self.command("replay", "--run", directory.parents[1], status=2))
         del self.env["INCLUDE_VENDOR"]
         self.dictionary.write_text("changed")
-        self.assertIn("data_sha256", self.command("replay", "--run", directory.parents[1], status=2))
+        self.assertIn("osa_k_worktree", self.command("replay", "--run", directory.parents[1], status=2))
         self.dictionary.write_text("")
         (self.root / "src/unit.c").write_text("int different;\n")
         self.assertIn("project_info_worktree", self.command("replay", "--run", directory.parents[1], status=2))

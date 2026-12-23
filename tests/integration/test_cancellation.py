@@ -49,11 +49,6 @@ class CancellationTest(unittest.TestCase):
         with (self.root / "build/export.lock").open() as lock:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
 
-    def test_interrupted_fetch_stops_transfers_and_discards_staging(self):
-        parent = self.root / "output"
-        self.cancel("curl", "fetch", "checkpatch", "--revision", "a" * 40, "--output", parent / "snapshot")
-        self.assertEqual(list(parent.iterdir()), [])
-
     def cancel(self, tool, *args):
         binary = self.root / "bin"
         binary.mkdir()

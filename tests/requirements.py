@@ -8,6 +8,7 @@ import subprocess
 import unittest
 
 from osa_k import SCHEMA_VERSION
+from osa_k.analyzers.checkpatch.spec import JSON_PP_PROBE
 from osa_k.analyzers.coccicheck.workers import require_pidfd
 from osa_k.analyzers.cppcheck.spec import check_version
 from osa_k.kernel_scripts import checkpatch_script, rules_directory
@@ -44,12 +45,14 @@ def requires_cppcheck(*helpers):
 
 
 def probe():
-    tools = (*KBUILD_TOOLS, "cc", "clang", "clang-tidy", "cpp", "cppcheck", "gcc", "make", "perl", "sort", "spatch")
+    tools = (*KBUILD_TOOLS, "cc", "clang", "clang-tidy", "cpp", "cppcheck", "gcc", "make", "perl", "diff", "sort", "spatch")
     paths = {tool: shutil.which(tool) for tool in tools}
-    paths["checkpatch.pl"] = shutil.which(str(CHECKPATCH))
+    paths[CHECKPATCH.name] = shutil.which(str(CHECKPATCH))
     paths["selected_spatch"] = SPATCH
     paths["stream_open.cocci"] = str(STREAM_OPEN) if STREAM_OPEN.is_file() and STREAM_OPEN.stat().st_size else None
     errors = [f"Unavailable: {key}" for key, path in paths.items() if not path]
+    if paths["perl"] and probe_command([paths["perl"], *JSON_PP_PROBE])["status"] != 0:
+        errors.append("Unavailable: Perl module JSON::PP")
     if paths["cppcheck"] and (error := cppcheck_error(paths["cppcheck"])):
         errors.append(error)
     try:

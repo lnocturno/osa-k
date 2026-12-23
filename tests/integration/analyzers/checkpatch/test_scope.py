@@ -2,6 +2,7 @@
 
 import json
 
+from tests.fixtures.checkpatch import stub
 from .fixture import (
     ECHO_PATCH,
     GIT,
@@ -61,7 +62,7 @@ class CheckpatchScanScopeTest(CheckpatchScanCase):
                                   env=dict(self.env, FIXTURE_STATUS="2"))
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertFalse(self.calls.exists())
-        self.executable(self.bin / "checkpatch.pl", ECHO_PATCH)
+        stub(self.bin, ECHO_PATCH)
         result = self.run_driver("checkpatch", "--base", "HEAD")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         raw = (self.root / ".osa-k/checkpatch.out").read_text()
@@ -85,7 +86,7 @@ class CheckpatchScanScopeTest(CheckpatchScanCase):
         self.git("commit", "-q", "-m", "add excluded source")
         kept = self.root / "userspace/reader/new.c"
         self.git("mv", str(ignored), str(kept))
-        self.executable(self.bin / "checkpatch.pl", ECHO_PATCH)
+        stub(self.bin, ECHO_PATCH)
         result = self.run_driver("checkpatch", "--base", "HEAD")
         self.assertEqual(result.returncode, 0, result.stderr)
         raw = (self.root / ".osa-k/checkpatch.out").read_text()
@@ -103,7 +104,7 @@ class CheckpatchScanScopeTest(CheckpatchScanCase):
         arguments = json.loads(self.calls.read_text().splitlines()[0])
         self.assertIn("userspace/reader/main.c", arguments)
         self.assertNotIn("src/core/sample.c", arguments)
-        self.executable(self.bin / "checkpatch.pl", ECHO_PATCH)
+        stub(self.bin, ECHO_PATCH)
         result = self.run_driver("checkpatch", "--base", "HEAD", env=env)
         self.assertEqual(result.returncode, 0, result.stderr)
         raw = (self.root / ".osa-k/checkpatch.out").read_text()

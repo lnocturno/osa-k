@@ -6,6 +6,7 @@ import pty
 import selectors
 import subprocess
 
+from tests.fixtures.checkpatch import stub
 from .fixture import CheckpatchScanCase
 
 
@@ -23,14 +24,14 @@ class CheckpatchScanOutputTest(CheckpatchScanCase):
                 self.assertEqual(local.stdout, summary)
                 if status == "1":
                     self.assertIn("1 active errors / 0 warnings / 0 checks", summary)
-                    self.assertIn("1 error: [unclassified]", summary)
-                    self.assertIn("ERROR: fixture error", summary)
+                    self.assertIn("1 error: [FIXTURE]", summary)
+                    self.assertIn("ERROR:FIXTURE: fixture error", summary)
                 elif status == "2":
                     self.assertIn("failed without active diagnostics", summary)
 
     def test_scan_announces_inputs_before_checker_finishes(self):
         release = self.root / "release"
-        self.executable(self.bin / "checkpatch.pl", """
+        stub(self.bin, """
 import os, sys, time
 from pathlib import Path
 deadline = time.monotonic() + 5
@@ -38,7 +39,7 @@ while not Path(os.environ["FIXTURE_RELEASE"]).exists():
     if time.monotonic() > deadline:
         sys.exit(99)
     time.sleep(0.01)
-print("ERROR: fixture error")
+print("ERROR:FIXTURE: fixture error")
 sys.exit(7)
 """)
         process = subprocess.Popen(
@@ -58,7 +59,7 @@ sys.exit(7)
             stdout, stderr = process.communicate(timeout=5)
             self.assertEqual(process.returncode, 7, stdout + stderr)
             report = self.root / ".osa-k/checkpatch.out"
-            self.assertEqual(report.read_bytes(), b"ERROR: fixture error\n")
+            self.assertEqual(report.read_bytes(), b"ERROR:FIXTURE: fixture error\n")
         finally:
             release.touch()
             if process.poll() is None:
@@ -81,9 +82,10 @@ sys.exit(7)
             os.close(master)
 
     def test_warnings_are_counted_and_preserved_in_native_output(self):
-        report = "WARNING: unused value\n\nWARNING: missing newline\n"
-        self.executable(self.bin / "checkpatch.pl",
-                        f"import sys\nsys.stdout.write({report!r})\nsys.exit(1)\n")
+        report = "WARNING:TEST: unused value\n\nWARNING:TEST: missing newline\n"
+        stub(self.bin,
+                        f"print({report!r}, end='')\n"
+                        "emit([('WARNING', 'TEST', 'unused value'), ('WARNING', 'TEST', 'missing newline')])\nsys.exit(1)")
         self.source.write_text(self.source.read_text() + "/* Changed source. */\n")
         for args in ((), (self.source,), ("--base", "HEAD")):
             with self.subTest(args=args):
@@ -95,9 +97,10 @@ sys.exit(7)
 
     def test_diff_reports_preserve_both_streams_and_link_to_log(self):
         self.source.write_text(self.source.read_text() + "/* Changed fixture. */\n")
-        self.executable(self.bin / "checkpatch.pl", """
+        stub(self.bin, """
 import sys
-print("WARNING: stdout diagnostic", flush=True)
+emit([("WARNING", "TEST", "stdout diagnostic")])
+print("WARNING:TEST: stdout diagnostic", flush=True)
 print("ERROR: stderr diagnostic", file=sys.stderr)
 sys.exit(7)
 """)
@@ -106,7 +109,7 @@ sys.exit(7)
             self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
             report = self.root / ".osa-k/checkpatch.out"
             self.assertIn("stdout diagnostic", report.read_text())
-            self.assertIn("WARNING: stdout diagnostic", result.stdout)
+            self.assertIn("WARNING:TEST: stdout diagnostic", result.stdout)
             self.assertIn("0 active errors / 1 warnings / 0 checks", result.stdout)
             self.assertIn("stderr diagnostic", result.stdout)
             self.assertIn(f"Full report: {report}", result.stderr)

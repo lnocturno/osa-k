@@ -11,6 +11,7 @@ import unittest
 
 from jsonschema import Draft202012Validator
 
+from tests.fixtures.checkpatch import stub
 from tests.fixtures.managed import ManagedProject, reindex
 from tests.fixtures.project import KIT
 
@@ -19,11 +20,7 @@ class InvocationTest(ManagedProject):
     def setUp(self):
         super().setUp()
         self.work = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        self.env["CHECKPATCH_PATH"] = str(self.root)
-        self.executable("checkpatch.pl", """
-            print("total: 0 errors, 0 warnings, 0 checks, 1 lines checked")
-            print("src/unit.c has no obvious style problems and is ready for submission.")
-        """)
+        stub(self.root, "emit()")
         self.first = self.work / "first"
         self.second = self.work / "second"
 
@@ -54,14 +51,13 @@ class InvocationTest(ManagedProject):
         manifest.write_text(json.dumps(project))
         source = self.root / "-unit.c"
         source.write_text("int value;\n")
-        self.executable("checkpatch.pl", """
+        stub(self.root, """
             import sys
             from pathlib import Path
             if "--version" not in sys.argv:
                 path = Path(__file__).parent / "-unit.c"
                 assert str(path) in sys.argv
-                print("total: 0 errors, 0 warnings, 0 checks, 1 lines checked")
-                print(f"{path} has no obvious style problems and is ready for submission.")
+                emit()
         """)
         for path, run in (("./-unit.c", self.first), (source, self.second)):
             with self.subTest(path=path):
@@ -214,7 +210,7 @@ class InvocationTest(ManagedProject):
         self.assertIn("disagree", self.verify(self.first, status=2))
 
     def test_worker_failure_is_retained_and_refused(self):
-        self.executable("checkpatch.pl", "raise SystemExit(7)")
+        stub(self.root, "raise SystemExit(7)")
         self.invoke("checkpatch", "--run-dir", self.first, status=2)
         self.assertTrue((self.first / "reports/checkpatch/execution.log").is_file())
         self.assertIn("Incomplete", self.verify(self.first, status=2))

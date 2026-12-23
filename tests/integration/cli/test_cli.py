@@ -9,6 +9,7 @@ import unittest
 from pathlib import Path
 
 from osa_k.registry import ANALYZERS
+from tests.fixtures.checkpatch import stub
 from tests.fixtures.project import KIT, copy_config
 
 
@@ -23,18 +24,13 @@ class SourceCheckoutTest(unittest.TestCase):
         self.source.write_text("int value;\n")
         (self.source.parent / "generated.mod.c").touch()
         (self.root / "outside.h").touch()
-        self.env = dict(os.environ, CHECKPATCH_PATH=str(directory), PYTHONPATH=str(KIT))
-        self.tool = directory / "checkpatch.pl"
-        self.tool.write_text(
-            f"#!{sys.executable}\n"
-            "import os, sys\n"
-            "from pathlib import Path\n"
-            "assert '--strict' in (Path(os.environ['CHECKPATCH_CONFIG_DIR']) / '.checkpatch.conf').read_text()\n"
-            "print('total: 0 errors, 0 warnings, 0 checks, 1 lines checked')\n"
-            "if '-' not in sys.argv: print('src/example.c has no obvious style problems and is ready for submission.')\n"
-            "print(sys.stdin.read() if '-' in sys.argv else ' '.join(sys.argv[1:]))\n"
-        )
-        self.tool.chmod(0o755)
+        self.env = dict(os.environ, PATH=f"{directory}:{os.environ['PATH']}", PYTHONPATH=str(KIT))
+        self.tool = stub(directory, """
+            import os
+            assert '--strict' in (Path(os.environ['CHECKPATCH_CONFIG_DIR']) / '.checkpatch.conf').read_text()
+            emit()
+            print(sys.stdin.read() if '-' in sys.argv else ' '.join(sys.argv[1:]))
+        """)
         self.git("init", "-q")
         self.git("add", ".")
         self.git(
@@ -62,7 +58,7 @@ class SourceCheckoutTest(unittest.TestCase):
                        for entry in ((KIT / "osa-k",), ("-m", "osa_k"))]
             self.assertEqual(*outputs)
             if option == "--help":
-                for command in ("project", "run", "policy", "self-test", "setup", "fetch", "locate"):
+                for command in ("project", "run", "policy", "self-test", "setup", "locate"):
                     self.assertIn(command, outputs[0])
                 self.assertNotIn("_driver", outputs[0])
                 self.assertNotIn("_check", outputs[0])
@@ -71,7 +67,6 @@ class SourceCheckoutTest(unittest.TestCase):
         cases = (
             ("--ver",), ("run", "all", "--verb"), ("project", "validate", "--check-o"),
             ("report", "verify", "--run", ".", "--require-fu"), ("policy", "show", "--for=json"),
-            ("fetch", "checkpatch", "--output", ".", "--rev", "master"),
             ("self-test", "--hel"),
         )
         for args in cases:
@@ -121,7 +116,7 @@ class SourceCheckoutTest(unittest.TestCase):
         self.assertEqual(command.resolve(strict=True), KIT / "osa-k")
         result = subprocess.run([sys.executable, "-B", command, "locate", "checkpatch"],
                                 cwd=home, env=env, text=True, capture_output=True, check=True)
-        self.assertEqual(result.stdout.strip(), str(self.tool))
+        self.assertEqual(result.stdout.strip(), ANALYZERS["checkpatch"].executable(self.env))
 
     def test_project_run_records_each_input_mode(self):
         self.source.write_text("int changed;\n")
@@ -244,7 +239,7 @@ class SourceCheckoutTest(unittest.TestCase):
         cache = self.root / ".checkpatch-camelcase.git.original"
         cache.write_text("unchanged")
         (self.root / ".mailmap").write_text("# test\n")
-        self.tool.write_text(f"""#!{sys.executable}
+        stub(self.tool.parent, """
 import subprocess
 from pathlib import Path
 for old in Path.cwd().glob('.checkpatch-camelcase.*'):
@@ -253,8 +248,7 @@ Path('.checkpatch-camelcase.git.new').touch()
 assert Path('src/example.c').is_file()
 subprocess.run(['git', 'ls-files', '--error-unmatch', 'src/example.c'], check=True)
 subprocess.run(['git', 'log', '-1', '--format=%h'], check=True)
-print('src/example.c has no obvious style problems and is ready for submission.')
-print('total: 0 errors, 0 warnings, 0 checks, 1 lines checked')
+emit()
 """)
         self.source.write_text("int someValue;\n")
         for args in ((), ("--base", "HEAD"), ("src/example.c",)):
@@ -264,7 +258,7 @@ print('total: 0 errors, 0 warnings, 0 checks, 1 lines checked')
                 self.assertEqual(cache.read_text(), "unchanged")
                 self.assertFalse((self.root / ".checkpatch-camelcase.git.new").exists())
 
-    def test_missing_native_totals_cannot_pass(self):
+    def test_missing_native_completions_cannot_pass(self):
         self.tool.write_text("#!/bin/sh\nexit 0\n")
         self.assertEqual(self.invoke("--base", "HEAD").returncode, 0)
         self.source.write_text("int changed;\n")
@@ -272,30 +266,23 @@ print('total: 0 errors, 0 warnings, 0 checks, 1 lines checked')
             with self.subTest(args=args):
                 result = self.invoke(*args)
                 self.assertNotEqual(result.returncode, 0)
-                self.assertIn("expected 1 totals, got 0", result.stdout + result.stderr)
+                self.assertIn("expected 1 completions, got 0", result.stdout + result.stderr)
         (self.source.parent / "other.h").touch()
         self.git("add", "src")
-        self.tool.write_text("#!/bin/sh\necho 'total: 0 errors, 0 warnings, 1 lines checked'\n")
+        stub(self.tool.parent, "emit(inputs=names[:1])")
         result = self.invoke()
         self.assertEqual(result.returncode, 2)
-        self.assertIn("expected 2 totals, got 1", result.stdout + result.stderr)
+        self.assertIn("expected 2 completions, got 1", result.stdout + result.stderr)
 
-    def test_locate_and_scan_use_the_same_explicit_kernel_tree(self):
-        tree = self.root.parent / "kernel"
-        scripts = tree / "scripts"
-        scripts.mkdir(parents=True)
-        self.tool.rename(scripts / "checkpatch.pl")
-        self.env.pop("CHECKPATCH_PATH")
-        self.env.update(TARGET_KERNEL_RELEASE="test-release", KERNEL_BUILD=str(tree))
+    def test_locate_and_scan_always_use_the_kit(self):
+        self.env.update(KERNEL_BUILD="/missing", TARGET_KERNEL_RELEASE="test-release")
         cmd = [KIT / "osa-k", "locate", "checkpatch"]
         result = subprocess.run(cmd, env=self.env, text=True, capture_output=True, check=True)
-        self.assertEqual(result.stdout.strip(), str(scripts / "checkpatch.pl"))
+        self.assertEqual(result.stdout.strip(), str(KIT / "vendor/checkpatch/linux/scripts/checkpatch-json.pl"))
         result = self.invoke()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.env.update(CHECKPATCH_PATH=str(tree / "missing"))
-        result = subprocess.run(cmd, env=self.env, text=True, capture_output=True)
-        self.assertEqual(result.returncode, 3)
-        self.assertIn("CHECKPATCH_PATH", result.stdout + result.stderr)
+        run = json.loads((self.reports / "reports/checkpatch/run.json").read_bytes())
+        self.assertEqual(run["tool"]["binary"], str(KIT / "vendor/checkpatch/linux/scripts/checkpatch-json.pl"))
 
     def test_tool_error_survives_the_cli(self):
         self.tool.write_text("#!/bin/sh\necho 'native error' >&2\nexit 7\n")

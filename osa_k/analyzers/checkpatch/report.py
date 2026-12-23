@@ -2,29 +2,37 @@
 
 from collections import Counter
 
-from .diagnostics import DIAGNOSTIC
+
+def counts(rows):
+    by_kind = Counter(row["severity"] for row in rows)
+    return f"{by_kind['error']} errors, {by_kind['warning']} warnings, {by_kind['check']} checks"
 
 
-def active_diagnostics(effective):
-    # Keep native locations and source context visible without requiring V=1.
-    active = []
-    printing = False
-    for line in effective.splitlines():
-        if DIAGNOSTIC.match(line):
-            printing = True
-        elif not line.strip() or line.startswith(("EXEMPT:", "total: ")):
-            if printing:
-                active.append("")
-            printing = False
-        if printing:
-            active.append(line)
-    return active
+def render(inputs, groups, ledger, output, active):
+    """Render from the same occurrences used by the assessment and policy audit."""
+    for entry, rows in zip(inputs, groups, strict=True):
+        visible = []
+        for event, row in zip(entry.diagnostics, rows, strict=True):
+            level = "EXEMPT" if row["suppressed"] else event["severity"]
+            message = f"{level}:{row['rule']}: {event['message']}".rstrip("\n") + "\n"
+            if row["suppressed"]:
+                declaration = ledger.declarations[row["matches"][0]]
+                target = "policy layout" if declaration["scope"] == "layout" else (
+                    f"{declaration['scope']} {declaration['target']}")
+                message += f"  Reason ({target}): {row['reason']}\n"
+            else:
+                visible.append(row)
+                active.append(message.encode(errors="surrogateescape").decode(errors="replace"))
+            output.write((message + "\n").encode(errors="surrogateescape"))
+        if entry.lines is not None:
+            output.write((f"{entry.name} total (before exemptions): {counts(rows)}, {entry.lines} lines checked\n"
+                          f"total (after policy): {counts(visible)}; "
+                          f"{len(rows) - len(visible)} exempt diagnostics\n").encode(errors="surrogateescape"))
 
 
-def summary(policy, reports, path, rows, result, mode, sources):
+def summary(policy, reports, active, rows, result, mode, sources):
     status = result.status
     outcome = {"clean": "PASS", "findings": "FAIL"}.get(result.outcome, result.outcome.upper())
-    effective = path.read_text(errors="replace")
     visible = [row for row in rows if not row["suppressed"]]
     counts = Counter(row["severity"] for row in visible)
     original = Counter(row["severity"] for row in rows)
@@ -42,7 +50,7 @@ def summary(policy, reports, path, rows, result, mode, sources):
     if not visible and status:
         lines.append(f"The command failed without active diagnostics (exit {status}).")
         if not failures:
-            lines.extend(effective.splitlines()[-24:])
+            lines.extend(item["message"] for item in result.failures)
     if failures:
         lines.extend(["Native tool errors:", failures])
     kinds = {"error": 0, "warning": 1, "check": 2}
@@ -51,7 +59,6 @@ def summary(policy, reports, path, rows, result, mode, sources):
         groups.items(), key=lambda row: (kinds[row[0][0]], -row[1], row[0][1])
     ):
         lines.append(f"{count:7} {kind.lower()}: [{rule}]")
-    active = active_diagnostics(effective)
     lines.append(reports.report_section("Active diagnostics", active or ["None."]))
     coverage = result.coverage
     details = [f"Mode: {mode}"]

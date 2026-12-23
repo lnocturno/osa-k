@@ -27,6 +27,22 @@ class ToolError(ValueError):
         self.state = "missing" if missing else "broken"
 
 
+def anchor_tool_paths(env=os.environ):
+    """Keep executable and Perl library searches anchored to the caller across chdir."""
+    library = "PERL5LIB" if env.get("PERL5LIB") else "PERLLIB"
+    for key in ("PATH", library):
+        if key not in env:
+            continue
+        # An empty PATH component selects the current directory. Leave empty
+        # Perl components alone so they cannot add a directory to @INC.
+        entries = [str(Path(entry).absolute()) if entry or key == "PATH" else ""
+                   for entry in env[key].split(os.pathsep)]
+        if any(os.pathsep in entry for entry in entries):
+            raise ValueError(f"Cannot resolve relative {key} entries from {Path.cwd()}: "
+                             f"the directory contains {os.pathsep!r}. Use an absolute {key}.")
+        env[key] = os.pathsep.join(entries)
+
+
 def required_tool(name, *, directory=None, env=os.environ):
     """Resolve the command in its launch directory, retaining the invoked symlink."""
     base = Path.cwd() if directory is None else Path(directory).absolute()

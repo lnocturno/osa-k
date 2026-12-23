@@ -3,7 +3,8 @@
 from pathlib import Path
 import unittest
 
-from osa_k.analyzers.checkpatch.exceptions import apply_exceptions, declare_layouts
+from osa_k.analyzers.checkpatch.exceptions import declare_layouts, index_exceptions, record
+from osa_k.analyzers.checkpatch.native import Input
 from osa_k.analyzers.checkpatch.sources import source_exceptions
 from osa_k.reporting.findings import Findings
 
@@ -17,10 +18,12 @@ POLICY = {
 
 def review(source, rule, number=1, *, message="test", extra=None, quoted=None):
     line = source.splitlines()[number - 1] if quoted is None else quoted
-    report = f"WARNING:{rule}: {message}\n#1: FILE: src/a.c:{number}:\n+{line}\n"
+    event = dict(severity="WARNING", type=rule, message=f"{message}\n#1: FILE: src/a.c:{number}:\n+{line}\n")
     ledger = Findings("checkpatch")
     declare_layouts(ledger, POLICY)
-    apply_exceptions(report.encode(), Path("/tmp"), {"src/a.c": source, **(extra or {})}, POLICY, ledger)
+    sources = {"src/a.c": source, **(extra or {})}
+    index = index_exceptions(sources, POLICY, ledger, None)
+    record([Input("-", [event], 1)], Path("/tmp"), sources, POLICY, ledger, None, index)
     return ledger.rows[0]["matches"]
 
 

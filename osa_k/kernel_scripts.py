@@ -1,33 +1,22 @@
-"""Find installed kernel scripts for source checks."""
+"""Find the bundled Checkpatch and the selected kernel's Coccinelle rules."""
 
 import os
 from pathlib import Path
 
-
-def script_path(env, name):
-    release = env.get("TARGET_KERNEL_RELEASE") or os.uname().release
-    # Never substitute scripts from the running kernel for a different target.
-    modules = Path("/lib/modules") / release
-    candidates = [modules / "build/scripts" / name, modules / "source/scripts" / name,
-                  Path("/usr/src/kernels") / release / "scripts" / name]
-    if kernel := env.get("KERNEL_BUILD"):
-        candidates.insert(0, Path(kernel) / "scripts" / name)
-    for path in candidates:
-        if name == "checkpatch.pl":
-            if path.is_file() and os.access(path, os.X_OK):
-                return path
-        elif path.is_dir():
-            return path
-    return candidates[0]
+CHECKPATCH = Path(__file__).resolve().parents[1] / "vendor/checkpatch/linux/scripts/checkpatch-json.pl"
 
 
 def checkpatch_script(env=os.environ):
-    if env.get("CHECKPATCH_PATH"):
-        return Path(env["CHECKPATCH_PATH"]) / "checkpatch.pl"
-    return script_path(env, "checkpatch.pl")
+    return CHECKPATCH
 
 
 def rules_directory(env=os.environ):
     if env.get("COCCINELLE_DIR"):
         return Path(env["COCCINELLE_DIR"])
-    return script_path(env, "coccinelle")
+    release = env.get("TARGET_KERNEL_RELEASE") or os.uname().release
+    modules = Path("/lib/modules") / release
+    trees = [modules / "build", modules / "source", Path("/usr/src/kernels") / release]
+    if kernel := env.get("KERNEL_BUILD"):
+        trees.insert(0, Path(kernel))
+    candidates = [tree / "scripts/coccinelle" for tree in trees]
+    return next((path for path in candidates if path.is_dir()), candidates[0])

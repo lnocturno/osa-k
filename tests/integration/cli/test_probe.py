@@ -18,7 +18,7 @@ class ProbeTest(ManagedProject):
         self.manifest = self.settings / "project.json"
         self.ops = self.settings / "project_ops.py"
         self.called = forbid_execution(self.ops)
-        self.env.update(KERNEL_BUILD=str(self.root), CHECKPATCH_PATH=str(self.root))
+        self.env.update(KERNEL_BUILD=str(self.root))
         self.env["PATH"] = str(self.root)
         for program in ("git", "perl"):
             target = shutil.which(program)
@@ -27,7 +27,7 @@ class ProbeTest(ManagedProject):
             else:
                 self.executable(program, "")
         self.executable("cppcheck", "import sys; assert sys.argv[1:] == ['--version']; print('Cppcheck 2.22.0')")
-        for name in ("make", "checkpatch.pl", "clang", "clang-tidy", "sparse", "smatch", "cc"):
+        for name in ("make", "diff", "clang", "clang-tidy", "sparse", "smatch", "cc"):
             self.executable(name, "import sys; assert sys.argv[1:] == ['--version']; print('fixture 1')")
         self.env.update(COCCINELLE_DIR=str(self.root), spatch="custom-spatch", SMATCH_DATA_DIR=str(self.root))
         (self.root / "test.cocci").write_text("virtual report")
@@ -82,7 +82,7 @@ class ProbeTest(ManagedProject):
         self.manifest.write_text(json.dumps(doc))
         self.assertEqual(self.probe("--analyzer", "checkpatch")["checkpatch"]["operations"], [])
         self.assertIn("make", str(self.probe("--analyzer", "sparse", status=2)["sparse"]["errors"]))
-        (self.root / "checkpatch.pl").unlink()
+        (self.root / "diff").unlink()
         self.probe("--analyzer", "checkpatch", status=2)
 
     def test_drivers_and_overrides(self):
@@ -348,7 +348,7 @@ class ProbeTest(ManagedProject):
         self.assertEqual(len(digest), 64)
         self.assertEqual(self.probe(*args)["checkpatch"]["observed_sha256"], digest)
         (self.root / "spelling.txt").write_text("new dictionary")
-        self.assertNotEqual(self.probe(*args)["checkpatch"]["observed_sha256"], digest)
+        self.assertEqual(self.probe(*args)["checkpatch"]["observed_sha256"], digest)
 
         doc = json.loads(self.manifest.read_bytes())
         doc["requirements"] = [dict(analyzers=["checkpatch"], executable="project-compiler")]
@@ -360,9 +360,11 @@ class ProbeTest(ManagedProject):
         self.assertEqual((error["kind"], error["state"]), ("project_dependency", "broken"))
         self.probe("--analyzer", "cppcheck")
         self.executable("project-compiler", "raise SystemExit('must not run')")
-        self.executable("checkpatch.pl", "raise SystemExit(4)")
-        error, = self.probe(*args, status=2)["checkpatch"]["errors"]
-        self.assertEqual((error["kind"], error["state"]), ("analyzer", "broken"))
+        (self.root / "perl").unlink()
+        self.executable("perl", "import sys; sys.exit(0 if sys.argv[1:] == ['--version'] else 4)")
+        row = self.probe(*args, status=2)["checkpatch"]
+        self.assertCountEqual([(e["kind"], e["state"], e["name"]) for e in row["errors"]],
+                              [("analyzer", "broken", "checkpatch"), ("tool_dependency", "missing", "JSON::PP")])
         (self.root / "perl").unlink()
         error, = self.probe(*args, status=2)["checkpatch"]["errors"]
         self.assertEqual((error["kind"], error["state"]), ("tool_dependency", "missing"))
