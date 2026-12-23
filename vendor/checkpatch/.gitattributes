@@ -1,0 +1,4 @@
+# The upstream RST uses a seven-character heading underline.
+linux/Documentation/dev-tools/checkpatch.rst conflict-marker-size=32
+# Unified diffs preserve blank context lines and tab indentation.
+patches/*.patch -whitespace
