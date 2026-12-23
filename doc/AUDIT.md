@@ -143,9 +143,10 @@ CHECKPATCH_PATH=/opt/checkpatch/scripts osa-k replay checkpatch \
 
 Replay supports completed full, diff and commit-range checks on clean
 project and OSA-K Git checkouts at the recorded revisions. Supply the original
-scope environment and use `--config-dir` if necessary. Install the same script,
-dictionaries, documentation, Perl and Git versions first. Replay verifies
-the recorded inputs, resolves the range from the saved commit ID and starts
+scope environment and use `--config-dir` if necessary. Install the original
+Checkpatch snapshot and matching versions of Perl and Git. Replay requires
+hashes for all companion files, including `type_macros.checkpatch`.
+It verifies the recorded inputs, resolves the range from the saved commit ID and starts
 a new managed session. It never switches branches, downloads tools, executes
 saved commands or imports environment values from the report. It compares
 the resulting source inventory, coverage and complete diagnostics, including

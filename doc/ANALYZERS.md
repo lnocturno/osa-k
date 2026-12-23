@@ -60,11 +60,14 @@ OSA-K asks the GitHub API for the commit at `refs/heads/master`. If the
 request fails or times out, it tries `git ls-remote`. Each lookup has an
 eight-second limit. An ambiguous response stops the fetch.
 
-One curl process downloads the script, spelling dictionary, constant-structure
-list and documentation in parallel at the resolved commit. Lookup, transfers
-and retries share a 45-second network budget. The command logs lookup and
-snapshot times to stderr. It publishes the directory only after all four
-transfers succeed and the files are nonempty. Existing destinations are refused.
+One curl process downloads `checkpatch.pl`, `spelling.txt`,
+`const_structs.checkpatch`, `type_macros.checkpatch` and `checkpatch.rst`
+in parallel at the resolved commit. Pinned revisions must also contain all
+five files. Lookup, transfers and retries share a 45-second network budget.
+The command logs lookup and snapshot times to stderr. It publishes the
+directory only after every transfer succeeds and every file is nonempty.
+Existing destinations are refused.
+
 Keep `scripts/checkpatch-source.txt` for the resolved revision and SHA-256
 digests. The digests describe the downloaded files. Compare them with a
 trusted earlier receipt when reproducing a run.
