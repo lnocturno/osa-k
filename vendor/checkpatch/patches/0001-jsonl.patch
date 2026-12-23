@@ -1,0 +1,89 @@
+Subject: [PATCH] checkpatch: emit native diagnostics and input counts as JSON Lines
+
+Give callers a record for each accepted diagnostic before presentation
+and one completion for each processed input. Keep the existing message
+and its location context together. Preserve non-UTF-8 input names and
+messages as hex bytes. Do not change the checks or stdout.
+
+--- a/scripts/checkpatch.pl
++++ b/scripts/checkpatch.pl
+@@ -42,6 +42,7 @@
+ my $summary = 1;
+ my $mailback = 0;
+ my $summary_file = 0;
++my ($jsonl, $json_fh, $json);
+ my $show_types = 0;
+ my $list_types = 0;
+ my $fix = 0;
+@@ -115,6 +116,7 @@
+   --list-types               list the possible message types
+   --types TYPE(,TYPE2...)    show only these comma separated message types
+   --ignore TYPE(,TYPE2...)   ignore various comma separated message types
++  --jsonl=FILE               also write input, diagnostic and completion events
+   --show-types               show the specific message type in the output
+   --max-line-length=n        set the maximum line length, (default $max_line_length)
+                              if exceeded, warn on patches
+@@ -343,6 +345,7 @@
+ 	'strict!'	=> \$check,
+ 	'ignore=s'	=> \@ignore,
+ 	'types=s'	=> \@use,
++	'jsonl=s'	=> \$jsonl,
+ 	'show-types!'	=> \$show_types,
+ 	'list-types!'	=> \$list_types,
+ 	'max-line-length=i' => \$max_line_length,
+@@ -1343,7 +1346,29 @@
+ 
+ my $vname;
+ $allow_c99_comments = !defined $ignore_type{"C99_COMMENT_TOLERANCE"};
++if (defined $jsonl) {
++	require JSON::PP;
++	$json = JSON::PP->new->utf8;
++	open($json_fh, '>:raw', $jsonl) or die "$P: $jsonl: $!\n";
++}
++
++sub json_event {
++	my ($event, %fields) = @_;
++
++	print $json_fh $json->encode({ event => $event, %fields }), "\n"
++		or die "$P: $jsonl: $!\n";
++}
++
++sub json_text {
++	my ($key, $bytes) = @_;
++	my $text = eval { decode("UTF-8", $bytes, Encode::FB_CROAK | Encode::LEAVE_SRC) };
++
++	return defined $text ? ($key => $text) : ($key . "_hex" => unpack("H*", $bytes));
++}
++
+ for my $filename (@ARGV) {
++	json_event("input", json_text("name", $filename)) if $json;
++
+ 	my $FILE;
+ 	my $is_git_file = git_is_single_file($filename);
+ 	my $oldfile = $file;
+@@ -1415,6 +1440,7 @@
+ 	}
+ }
+ 
++close($json_fh) or die "$P: $jsonl: $!\n" if $json;
+ exit($exit);
+ 
+ sub top_of_kernel_tree {
+@@ -2388,6 +2414,8 @@
+ 	    (defined $tst_only && $msg !~ /\Q$tst_only\E/)) {
+ 		return 0;
+ 	}
++	json_event("diagnostic", severity => $level, type => $type,
++		   json_text("message", $msg)) if $json;
+ 	my $output = '';
+ 	if ($color) {
+ 		if ($level eq 'ERROR') {
+@@ -7940,6 +7968,8 @@
+ 	}
+ 
+ 	print report_dump();
++	json_event("complete", errors => $cnt_error, warnings => $cnt_warn,
++		   checks => $cnt_chk, lines => $cnt_lines) if $json;
+ 	if ($summary && !($clean == 1 && $quiet == 1)) {
+ 		print "$filename " if ($summary_file);
+ 		print "total: $cnt_error errors, $cnt_warn warnings, " .
