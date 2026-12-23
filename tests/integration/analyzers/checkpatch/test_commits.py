@@ -39,6 +39,31 @@ sys.exit(1 if "fixture failure" in subject else 0)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(len(self.calls.read_text().splitlines()), 2)
 
+    def test_patch_selection_uses_the_callers_git(self):
+        self.add_commit("visible change")
+        wrapper = self.root / "tools/git"
+        self.executable(wrapper, """
+            from pathlib import Path
+            Path(__file__).with_suffix(".called").touch()
+        """)
+        env = dict(self.env, PATH="tools:" + self.env["PATH"])
+        for directory in ("caller", "job:1"):
+            caller = self.root / directory
+            caller.mkdir()
+            for mode in ("--commits", "--base"):
+                with self.subTest(directory=directory, mode=mode):
+                    self.calls.unlink(missing_ok=True)
+                    result = self.run_driver("checkpatch", mode, self.base, env=env, cwd=caller)
+                    self.assertFalse(wrapper.with_suffix(".called").exists())
+                    if ":" in directory:
+                        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+                        self.assertIn("relative PATH", result.stderr)
+                        self.assertFalse(self.calls.exists())
+                    else:
+                        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                        self.assertIn("Completed patches: 1/1", result.stdout)
+                        self.assertEqual(len(self.calls.read_text().splitlines()), 1)
+
     def test_failed_check_does_not_hide_failure_or_skip_later_commits(self):
         self.add_commit("clean fixture")
         self.add_commit("fixture failure")

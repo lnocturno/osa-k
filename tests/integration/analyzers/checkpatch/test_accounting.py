@@ -5,10 +5,9 @@ import signal
 import subprocess
 import sys
 import time
-import unittest
 
 from tests.fixtures.checkpatch import diagnostic, stub
-from tests.requirements import CHECKPATCH
+from tests.requirements import requires_checkpatch
 from tests.fixtures.driver import DriverTest
 from tests.fixtures.project import KIT
 
@@ -50,6 +49,16 @@ class CheckpatchAccountingTest(DriverTest):
 
     def totals(self, errors):
         return f"total: {errors} errors, 0 warnings, 0 checks, 100 lines checked\nsrc/core/sample.c has no obvious style problems and is ready for submission.\n"
+
+    def test_only_native_events_can_drive_the_verdict(self):
+        stub(self.bin, f"print({self.diagnostic() + self.totals(1)!r})\nemit()")
+        result = self.run_driver("checkpatch")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertNotIn("EXEMPT:", (self.root / ".osa-k/checkpatch.effective.out").read_text())
+        stub(self.bin, f"print({self.totals(0)!r})")
+        result = self.run_driver("checkpatch")
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertIn("Incomplete Checkpatch output", result.stderr)
 
     def test_empty_policy_preserves_all_diagnostics_and_failure_status(self):
         self.remove_marker()
@@ -312,7 +321,7 @@ emit()
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertEqual((self.root / ".osa-k/checkpatch.out").read_text(), report)
 
-    @unittest.skipUnless(CHECKPATCH.is_file(), "missing bundled Checkpatch")
+    @requires_checkpatch("diff")
     def test_real_checkpatch_exception_and_new_macro(self):
         path = self.root / "src/core/sample.c"
         path.parent.mkdir(parents=True, exist_ok=True)
