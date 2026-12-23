@@ -3,6 +3,7 @@
 import json
 import shutil
 
+from tests.fixtures.checkpatch import stub
 from tests.fixtures.driver import DriverTest
 
 GIT = shutil.which("git")
@@ -14,8 +15,7 @@ class CheckpatchCommitsTest(DriverTest):
         super().setUp()
         self.init_repository()
         self.base = self.git("rev-parse", "HEAD")
-        self.env["CHECKPATCH_PATH"] = str(self.bin)
-        self.executable(self.bin / "checkpatch.pl", """
+        stub(self.bin, """
 import json
 import os
 import sys
@@ -24,7 +24,7 @@ patch = sys.stdin.read()
 subject = next((line for line in patch.splitlines() if line.startswith("Subject:")), "")
 with open(os.environ["FIXTURE_CALLS"], "a") as calls:
     calls.write(json.dumps(subject) + "\\n")
-print("total: 0 errors, 0 warnings, 0 checks, 1 lines checked")
+emit()
 sys.exit(1 if "fixture failure" in subject else 0)
 """)
 
@@ -72,7 +72,7 @@ sys.exit(1 if "fixture failure" in subject else 0)
 import os
 import sys
 
-if sys.argv[1] == "format-patch":
+if "format-patch" in sys.argv[1:]:
     sys.exit(2)
 os.execv(os.environ["FIXTURE_GIT"], [os.environ["FIXTURE_GIT"], *sys.argv[1:]])
 """)

@@ -44,15 +44,12 @@ class ReportingTest(unittest.TestCase):
                   "+int  value;\n\n")
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            effective = root / "effective.log"
-            effective.write_text("EXEMPT:CAMELCASE: approved finding\n"
-                                 "#9: FILE: src/unit.c:9:\n\n" + active)
             with patch.object(Reports, "report_summary") as publish, \
                     patch.dict(os.environ, V="0"):
                 result = AnalysisResult.assessed("checkpatch", 1, findings=1, coverage=Coverage("patch", 1, 1))
                 rows = [dict(severity="check", rule="CAMELCASE", suppressed=True),
                         dict(severity="warning", rule="SPACING", suppressed=False)]
-                checkpatch_summary(load("checkpatch"), Reports(root, root / "summary"), effective, rows,
+                checkpatch_summary(load("checkpatch"), Reports(root, root / "summary"), [active], rows,
                                    result, "diff", ("Changed", 95, 95))
             text = publish.call_args.args[0]
             self.assertIn("Completed patches: 1/1", text)

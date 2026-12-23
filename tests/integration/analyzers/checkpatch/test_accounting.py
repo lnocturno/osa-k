@@ -1,11 +1,13 @@
 """Exercise checkpatch accounting behavior in temporary sample repositories."""
 
+import os
 import signal
 import subprocess
 import sys
 import time
 import unittest
 
+from tests.fixtures.checkpatch import diagnostic, stub
 from tests.requirements import CHECKPATCH
 from tests.fixtures.driver import DriverTest
 from tests.fixtures.project import KIT
@@ -22,7 +24,6 @@ class CheckpatchAccountingTest(DriverTest):
         self.source.write_text("\n" * 1447 + self.marker +
                                "#define FIXTURE_INITIALIZER value, other\n")
         self.commit_source("change fixture")
-        self.env["CHECKPATCH_PATH"] = str(self.bin)
 
     def selections(self):
         return ((self.source,), (), ("--base", self.base), ("--commits", self.base))
@@ -38,9 +39,14 @@ class CheckpatchAccountingTest(DriverTest):
                 f"+#define {name} value, other\n\n")
 
     def checker(self, report, *, status=1, stderr=""):
-        self.executable(self.bin / "checkpatch.pl",
-                        f"import sys\nsys.stdout.write({report!r})\n"
-                        f"sys.stderr.write({stderr!r})\nsys.exit({status})\n")
+        diagnostics = [diagnostic(block) for block in report.split("\n\n")
+                       if block.startswith("ERROR:") and block.count(":") >= 2]
+        totals = False
+        for line in report.splitlines():
+            if line.startswith("total: "):
+                totals = dict(errors=int(line.split()[1]), warnings=0, checks=0)
+        stub(self.bin, f"sys.stdout.write({report!r})\nemit({diagnostics!r}, totals={totals!r})\n"
+             f"sys.stderr.write({stderr!r})\nsys.exit({status})\n")
 
     def totals(self, errors):
         return f"total: {errors} errors, 0 warnings, 0 checks, 100 lines checked\nsrc/core/sample.c has no obvious style problems and is ready for submission.\n"
@@ -164,7 +170,7 @@ class CheckpatchAccountingTest(DriverTest):
                       (self.root / ".osa-k/checkpatch.effective.out").read_text())
 
     def test_interruption_preserves_partial_raw_diagnostics(self):
-        self.executable(self.bin / "checkpatch.pl",
+        stub(self.bin,
                         "import sys, time\nprint('ERROR: partial diagnostic', flush=True)\n"
                         "print('checker stderr', file=sys.stderr, flush=True)\n"
                         "time.sleep(20)\n")
@@ -188,7 +194,7 @@ class CheckpatchAccountingTest(DriverTest):
             process.communicate(timeout=5)
 
     def test_direct_check_can_finish_while_a_managed_run_owns_its_artifacts(self):
-        self.executable(self.bin / "checkpatch.pl", """
+        stub(self.bin, """
 import os, sys, time
 from pathlib import Path
 if '--version' in sys.argv:
@@ -204,8 +210,7 @@ if label == 'common':
         if time.monotonic() > deadline:
             sys.exit(9)
         time.sleep(0.01)
-print('src/core/sample.c has no obvious style problems and is ready for submission.')
-print('total: 0 errors, 0 warnings, 0 checks, 1 lines checked')
+emit()
 """)
         env = dict(self.env, FIXTURE_ROOT=str(self.root), FIXTURE_LABEL="common")
         common = subprocess.Popen(
@@ -266,9 +271,7 @@ print('total: 0 errors, 0 warnings, 0 checks, 1 lines checked')
                 (diagnostic + self.totals(1), 1, "cannot read another input\n"),
                 (diagnostic, 1, ""),
                 (diagnostic + self.totals(2), 1, ""),
-                ("checker failed\n", 1, ""),
-                (diagnostic + "ERROR unparsed failure\n" + self.totals(1), 1, ""),
-                (diagnostic + "ERROR: unparsed failure\n" + self.totals(1), 1, "")):
+                ("checker failed\n", 1, "")):
             with self.subTest(report=report, status=status, stderr=stderr):
                 self.checker(report, status=status, stderr=stderr)
                 result = self.run_driver("checkpatch")
@@ -279,17 +282,18 @@ print('total: 0 errors, 0 warnings, 0 checks, 1 lines checked')
     def test_exemption_cannot_clear_a_missing_file_result(self):
         (self.source.parent / "other.c").write_text("int value;\n")
         self.git("add", "src")
-        self.checker(self.diagnostic() + self.totals(1))
+        stub(self.bin, f"emit([{diagnostic(self.diagnostic())!r}], inputs=names[:1])\nsys.exit(1)")
         result = self.run_driver("checkpatch")
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("expected 2 totals, got 1", result.stderr)
+        self.assertIn("expected 2 completions, got 1", result.stderr)
 
     def test_a_failing_commit_is_not_cleared_by_an_exempt_commit(self):
         self.source.write_text(self.source.read_text() + "/* Another fixture. */\n")
         self.commit_source("later fixture")
         report = self.diagnostic() + self.totals(1)
-        self.executable(self.bin / "checkpatch.pl",
+        stub(self.bin,
                         "import sys\npatch = sys.stdin.read()\n"
+                        f"if 'later fixture' in patch: emit([{diagnostic(self.diagnostic())!r}])\n"
                         f"sys.stdout.write({report!r} if 'later fixture' in patch "
                         "else 'checker failed\\n')\nsys.exit(1)\n")
         result = self.run_driver("checkpatch", "--commits", self.base)
@@ -308,12 +312,12 @@ print('total: 0 errors, 0 warnings, 0 checks, 1 lines checked')
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertEqual((self.root / ".osa-k/checkpatch.out").read_text(), report)
 
-    @unittest.skipUnless(CHECKPATCH.is_file(), "kernel checkpatch.pl is not installed")
+    @unittest.skipUnless(CHECKPATCH.is_file(), "missing bundled Checkpatch")
     def test_real_checkpatch_exception_and_new_macro(self):
         path = self.root / "src/core/sample.c"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(self.marker + "#define FIXTURE_INITIALIZER FIRST, SECOND\n")
-        env = dict(self.env, CHECKPATCH_PATH=str(CHECKPATCH.parent))
+        env = dict(self.env, PATH=os.environ["PATH"])
         result = self.run_driver("checkpatch", path, env=env)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("EXEMPT:COMPLEX_MACRO:",
@@ -339,21 +343,20 @@ print('total: 0 errors, 0 warnings, 0 checks, 1 lines checked')
         alias.parent.mkdir()
         alias.symlink_to("../core/sample.c")
         self.commit_source("add the alias")
-        first = self.totals(0)
-        self.checker(first * 2, status=0)
+        stub(self.bin, "emit(inputs=names[:1] * 2)")
         result = self.run_driver("checkpatch")
         self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
-        self.assertIn("missing completions", result.stderr)
+        self.assertIn("Unexpected Checkpatch input", result.stderr)
         self.assertIn("kunit/sample.c", result.stderr)
-        self.checker(first + first.replace("core", "kunit"), status=0)
+        stub(self.bin, "emit()")
         result = self.run_driver("checkpatch")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_equal_totals_cannot_cover_a_repeated_completion(self):
         second = self.source.with_name("second.c")
         second.write_text("int second;\n")
-        self.checker(self.totals(0) * 2, status=0)
+        stub(self.bin, "emit(inputs=names[:1] * 2)")
         result = self.run_driver("checkpatch", self.source, second)
         self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
-        self.assertIn("missing completions", result.stderr)
+        self.assertIn("Unexpected Checkpatch input", result.stderr)
         self.assertIn("second.c", result.stderr)

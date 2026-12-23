@@ -321,8 +321,7 @@ COMMANDS = {
     "project": "Validate project configuration or export compiler commands",
     "policy": "Inspect scope and settings or audit recorded exceptions",
     "replay": "Repeat a saved Checkpatch analysis on matching checkouts",
-    "fetch": "Download a native tool snapshot into a new directory",
-    "locate": "Locate the selected Checkpatch script",
+    "locate": "Locate the bundled Checkpatch script",
     "self-test": "Run the autonomous checkout tests",
     "setup": "Link this checkout in ~/.local/bin",
 }
@@ -353,22 +352,6 @@ def replay_command(args):
     return process.entrypoint(lambda: replay(resolve_project(args), args.run))
 
 
-def fetch_command(args):
-    from osa_k.analyzers.checkpatch import fetch
-    parser = ArgumentParser(prog="osa-k fetch", description=fetch.__doc__)
-    parser.add_argument("tool", choices=["checkpatch"])
-    parser.add_argument("--revision", default="master", help="Linux master (default) or a full commit SHA")
-    parser.add_argument("--output", type=Path, required=True, help="new snapshot directory")
-    args = parser.parse_args(args)
-
-    def publish():
-        sha = fetch.fetch(args.revision, args.output)
-        print(f"Checkpatch {sha} saved in {args.output}")
-        return 0
-
-    return process.entrypoint(publish)
-
-
 def dispatch_command(argv):
     if argv and argv[0] in {"_driver", "_check"}:
         return dispatch(argv[0], argv[1:])
@@ -384,7 +367,7 @@ def dispatch_command(argv):
     args = argv[1:]
     handlers = {
         "run": run_command, "report": report_command, "project": project_command,
-        "replay": replay_command, "fetch": fetch_command, "policy": policy_main,
+        "replay": replay_command, "policy": policy_main,
     }
     if action in handlers:
         return handlers[action](args)
@@ -399,7 +382,7 @@ def dispatch_command(argv):
     if action == "locate":
         path = checkpatch_script().absolute()
         if not path.is_file() or not os.access(path, os.X_OK):
-            print(f"{path}: install kernel development files or set CHECKPATCH_PATH", file=sys.stderr)
+            print(f"{path}: missing bundled Checkpatch executable", file=sys.stderr)
             return 3
         print(path)
         return 0

@@ -24,12 +24,14 @@ Set `strict` and `max_line_length` explicitly. The optional
 [version comparison exceptions](EXCEPTIONS.md). Omitting the list
 grants no exceptions.
 
-Install Git, Perl and the Linux Checkpatch scripts. Set `CHECKPATCH_PATH`
-to the directory containing `checkpatch.pl` if needed.
-`osa-k locate checkpatch` prints
-the selected executable or exits 3 if unavailable.
+Install Git, diffutils and Perl with `JSON::PP`. OSA-K ships a
+fixed Linux snapshot with its
+dictionaries and the executable. `osa-k locate checkpatch` prints its
+path or exits 3 if unavailable. CI can mount the kit read-only and run
+the analysis offline.
 
 ```sh
+osa-k locate checkpatch
 osa-k run checkpatch
 osa-k run checkpatch src/example.c
 osa-k run checkpatch --base HEAD
@@ -40,42 +42,11 @@ git diff | osa-k run checkpatch -
 A plain run scans tracked files. Explicit files are relative to the project root. The base mode checks the combined working tree
 diff. Commit mode checks each commit after the base. Standard input uses
 only the supplied patch context. Pass `-` as the only input in that mode.
-Each patch or selected file must produce
-one native summary. In file mode the completion names must match the
-input list, including repeated paths. Use a fresh [invocation directory](REPORTS.md#verify-an-independent-run)
-for each patch.
-
-To prepare a standalone snapshot, choose a new output directory. The
-default revision is Linux `master`. A full 40-digit commit SHA skips the
-remote reference lookup.
-
-```sh
-snapshot="$(mktemp -d)/checkpatch"
-osa-k fetch checkpatch --output "$snapshot"
-export CHECKPATCH_PATH="$snapshot/scripts"
-osa-k locate checkpatch
-```
-
-OSA-K asks the GitHub API for the commit at `refs/heads/master`. If the
-request fails or times out, it tries `git ls-remote`. Each lookup has an
-eight-second limit. An ambiguous response stops the fetch.
-
-One curl process downloads `checkpatch.pl`, `spelling.txt`,
-`const_structs.checkpatch`, `type_macros.checkpatch` and `checkpatch.rst`
-in parallel at the resolved commit. Pinned revisions must also contain all
-five files. Lookup, transfers and retries share a 45-second network budget.
-The command logs lookup and snapshot times to stderr. It publishes the
-directory only after every transfer succeeds and every file is nonempty.
-Existing destinations are refused.
-
-Keep `scripts/checkpatch-source.txt` for the resolved revision and SHA-256
-digests. The digests describe the downloaded files. Compare them with a
-trusted earlier receipt when reproducing a run.
-
-CI can run this command in a preparation job and supply the snapshot to
-an image build or mount it read-only at runtime. Set `CHECKPATCH_PATH` to
-the mounted `scripts` directory inside the job. The consumer controls image
-contents, pinning and update cadence. Analyzer runs never invoke `fetch`.
+Each patch or selected file must produce one complete set of native
+events. The driver verifies input names in order, including repeated
+paths, and checks severity counts against each completion. Standard
+output is retained for inspection. Use a fresh
+[invocation directory](REPORTS.md#verify-an-independent-run) for each patch.
 
 ### Coccinelle
 

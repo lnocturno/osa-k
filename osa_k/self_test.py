@@ -10,6 +10,7 @@ import time
 import unittest
 
 from osa_k import SCHEMA_VERSION
+from osa_k.runtime.process import anchor_tool_paths
 
 
 class Terminated(KeyboardInterrupt):
@@ -28,19 +29,8 @@ class Runner(unittest.TextTestRunner):
         return self.result
 
 
-def anchor_tool_path():
-    """Keep the caller's tool selection when discovery and fixtures change directories."""
-    if not os.environ.get("PATH"):
-        return
-    entries = [str(Path(entry).absolute()) for entry in os.get_exec_path()]
-    if any(os.pathsep in entry for entry in entries):
-        raise ValueError(f"Cannot resolve relative PATH entries from {Path.cwd()}: "
-                         f"the directory contains {os.pathsep!r}. Use an absolute PATH.")
-    os.environ["PATH"] = os.pathsep.join(entries)
-
-
 def enter_checkout(checkout):
-    anchor_tool_path()
+    anchor_tool_paths()
     os.chdir(checkout)
 
 

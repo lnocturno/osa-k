@@ -8,6 +8,7 @@ import sys
 
 from jsonschema import Draft202012Validator
 
+from tests.fixtures.checkpatch import stub
 from tests.fixtures.managed import ManagedProject, reindex
 from tests.fixtures.project import KIT
 from tests.requirements import requires_cppcheck
@@ -119,18 +120,15 @@ class ManagedResults(ManagedProject):
         self.assertEqual(error["state"], "invalid")
 
     def test_incomplete_check_retains_findings_and_never_looks_clean(self):
-        self.env["CHECKPATCH_PATH"] = str(self.root)
-        warning = ("WARNING:SPACING: fixture\n#1: FILE: src/unit.c:1:\n+int  x;\n\n"
-                   "total: 0 errors, 1 warnings, 0 checks, 1 lines checked\nsrc/unit.c has no obvious style problems and is ready for submission.")
+        warning = ("WARNING", "SPACING", "fixture\n#1: FILE: src/unit.c:1:\n+int  x;")
         for native, status, outcome in ((1, 1, "findings"), (7, 2, "incomplete")):
             with self.subTest(native=native):
-                self.executable("checkpatch.pl", f"import sys\nprint({warning!r})\nsys.exit({native})")
+                stub(self.root, f"emit([{warning!r}])\nsys.exit({native})")
                 result = self.result("checkpatch", outcome, status)
                 self.assertEqual(result["findings"], 1)
                 self.assertEqual(result["driver_status"], native)
                 self.assertTrue(all((p.parent / "artifacts/checkpatch.out").exists() for p in self.seen))
-        partial = warning.replace("1 warnings", "2 warnings")
-        self.executable("checkpatch.pl", f"import sys\nprint({partial!r})\nsys.exit(1)")
+        stub(self.root, f"emit([{warning!r}], totals=dict(errors=0, warnings=2, checks=0))\nsys.exit(1)")
         result = self.result("checkpatch", "incomplete", 2)
         self.assertIn("disagree", result["failures"][0]["message"])
         self.assertEqual(result["findings"], 1)

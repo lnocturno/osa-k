@@ -10,6 +10,7 @@ import sys
 import tarfile
 
 from osa_k.reporting.archive import pack, read_archive, report_directory
+from tests.fixtures.checkpatch import stub
 from tests.fixtures.managed import ManagedProject, validate_verification
 from tests.fixtures.project import KIT
 
@@ -19,12 +20,10 @@ class ArchiveTest(ManagedProject):
         super().setUp()
         self.run_dir = self.root / "invocation"
         self.archive = self.root / "report.tar.zst"
-        self.env["CHECKPATCH_PATH"] = str(self.root)
-        self.executable("checkpatch.pl", """\
+        stub(self.root, """\
             import sys
             print("WARNING:SPACING: fixture\\n#1: FILE: src/unit.c:1:\\n+int  x;\\n")
-            print("src/unit.c has no obvious style problems and is ready for submission.")
-            print("total: 0 errors, 1 warnings, 0 checks, 1 lines checked")
+            emit([("WARNING", "SPACING", "fixture\\n#1: FILE: src/unit.c:1:\\n+int  x;")])
             sys.exit(1)
         """)
         self.invoke("checkpatch", "--run-dir", self.run_dir, status=1)

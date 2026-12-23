@@ -12,17 +12,21 @@ from osa_k.integration import requirements
 from osa_k.integration.coverage import check_target_inputs, source_targets, validate_sources
 from osa_k.reporting.metadata import configuration, probe, tool_assets
 from osa_k.registry import ANALYZERS
-from osa_k.runtime.process import ToolError, required_tool
+from osa_k.runtime.process import ToolError, anchor_tool_paths, required_tool
 from .context import AnalysisContext
 from .plan import CheckPlan
 from .selection import inspection_selection
 
 
 class Metadata:
-    def __init__(self, paths, executable, analyzer):
+    def __init__(self, paths, executable, errors):
         self.paths = paths
         self.executable = executable
-        self.analyzer = analyzer
+        self.analyzer = None if any(e["kind"] == "analyzer" for e in errors) else paths[executable]
+        self.failed_helpers = {e["name"] for e in errors if e["kind"] == "tool_dependency"}
+
+    def available(self, name):
+        return bool(self.paths.get(name)) and name not in self.failed_helpers
 
     def helper(self, name):
         self.paths[name] = required_tool(name)
@@ -91,8 +95,11 @@ def analyzer_identity(spec, name, executable, paths, errors):
     identity = {}
     if paths.get(executable) and not any(e["kind"] == "tool_dependency" for e in errors):
         try:
+            env = dict(os.environ)
+            if spec.executables:
+                anchor_tool_paths(env)
             with tempfile.TemporaryDirectory() as scratch:
-                version = probe([paths[executable], "--version"], cwd=scratch)
+                version = probe([paths[executable], "--version"], env=env, cwd=scratch)
             if version["status"] != 0:
                 errors.append(issue("analyzer", "broken", name, version["output"] or "Version probe failed"))
             elif spec.check_version:
@@ -135,9 +142,8 @@ def probe_resources(project, check, selection, executable, identity, row):
     spec = ANALYZERS[name]
     paths, errors = row["executables"], row["errors"]
     try:
-        analyzer = None if any(e["kind"] == "analyzer" for e in errors) else paths[executable]
         ctx = AnalysisContext(project, check.resolved, check.resolved.fingerprint(check.hashes),
-                              compilation=check.compilation, process=Metadata(paths, executable, analyzer))
+                              compilation=check.compilation, process=Metadata(paths, executable, errors))
         if spec.probe:
             row["resources"] = spec.probe(ctx, selection)
         if check.compilation.manifest and selection.record() == {"mode": "full"}:

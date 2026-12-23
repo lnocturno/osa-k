@@ -1,13 +1,14 @@
 """Regression tests for source binding and effective diagnostics."""
 
+from collections import Counter
+import io
 import unittest
 from pathlib import Path
 
-from osa_k.analyzers.checkpatch.exceptions import (
-    apply_exceptions,
-    declare_layouts,
-    effective_totals,
-)
+from osa_k.analyzers.checkpatch.exceptions import declare_layouts, index_exceptions, record
+from osa_k.analyzers.checkpatch.native import Input
+from osa_k.analyzers.checkpatch.report import render
+from tests.fixtures.checkpatch import diagnostic
 from osa_k.reporting.findings import Findings
 from osa_k.analyzers.checkpatch.sources import patch_sources, source_exceptions
 
@@ -18,34 +19,15 @@ def apply(report, root, sources):
     policy = {"line_layouts": [], "macro_body_layouts": [], "max_line_length": 100}
     ledger = Findings("checkpatch")
     declare_layouts(ledger, policy)
-    return apply_exceptions(report, root, sources, policy, ledger)
-
-
-class EffectiveTotalsTest(unittest.TestCase):
-    def test_exempt_and_active_inputs_get_independent_totals(self):
-        native = (
-            "EXEMPT:COMPLEX_MACRO: declaration\n"
-            "total: 1 errors, 0 warnings, 0 checks, 3 lines checked\n"
-            "NOTE: For some of the reported defects, checkpatch may be able to\n"
-            "      mechanically convert to the typical style using --fix or --fix-inplace.\n"
-            "src/a.h has style problems, please review.\n"
-            "WARNING:SPACING: real finding\n"
-            "#1: FILE: src/b.c:1:\n+int  value;\n"
-            "total: 0 errors, 1 warnings, 0 checks, 1 lines checked\n"
-            "src/b.c has style problems, please review.\n"
-        )
-        effective = effective_totals(native)
-        self.assertIn("0 errors, 0 warnings, 0 checks; 1 exempt diagnostics", effective)
-        self.assertIn("0 errors, 1 warnings, 0 checks; 0 exempt diagnostics", effective)
-        self.assertIn("WARNING:SPACING: real finding\n#1: FILE: src/b.c:1:", effective)
-        self.assertNotIn("has style problems", effective)
-        self.assertNotIn("--fix", effective)
-        self.assertIn("total (before exemptions): 1 errors", effective)
-
-    def test_unknown_tool_output_is_not_removed(self):
-        self.assertEqual(
-            effective_totals("unexpected checker failure\n"), "unexpected checker failure\n"
-        )
+    level, rule, message = diagnostic(report.decode().split("\ntotal:")[0])
+    inputs = [Input("-", [dict(severity=level, type=rule, message=message)], 1)]
+    index = index_exceptions(sources, policy, ledger, None)
+    groups = record(inputs, root, sources, policy, ledger, None, index)
+    output = io.BytesIO()
+    active = []
+    render(inputs, groups, ledger, output, active)
+    exempt = Counter(row["rule"] for row in ledger.rows if row["suppressed"])
+    return output.getvalue(), exempt, not active
 
 
 class SourceExceptionsTest(unittest.TestCase):

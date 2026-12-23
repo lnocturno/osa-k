@@ -2,6 +2,7 @@
 
 import shutil
 
+from tests.fixtures.checkpatch import stub
 from tests.requirements import CHECKPATCH as CHECKPATCH
 from tests.fixtures.driver import DriverTest
 
@@ -9,15 +10,14 @@ GIT = shutil.which("git")
 
 
 CLEAN_TOTAL = "total: 0 errors, 0 warnings, 0 checks, 1 lines checked\n"
-ECHO_PATCH = f"import sys\nsys.stdout.write(sys.stdin.read() + {CLEAN_TOTAL!r})"
+ECHO_PATCH = f"import sys\nsys.stdout.write(sys.stdin.read() + {CLEAN_TOTAL!r})\nemit()"
 
 
 class CheckpatchScanCase(DriverTest):
     def setUp(self):
         super().setUp()
         self.init_repository()
-        self.env["CHECKPATCH_PATH"] = str(self.bin)
-        self.executable(self.bin / "checkpatch.pl", """
+        stub(self.bin, """
 import json
 import os
 import sys
@@ -26,13 +26,10 @@ with open(os.environ["FIXTURE_CALLS"], "a") as calls:
     calls.write(json.dumps(sys.argv[1:]) + "\\n")
 status = int(os.environ["FIXTURE_STATUS"])
 if status == 0:
-    for arg in sys.argv[1:]:
-        if arg == "-" or not arg.startswith("-"):
-            if arg != "-":
-                print(arg + " has no obvious style problems and is ready for submission.")
-            print("total: 0 errors, 0 warnings, 0 checks, 1 lines checked")
+    emit()
 elif status == 1:
-    print("ERROR: fixture error")
+    print("ERROR:FIXTURE: fixture error")
+    emit([("ERROR", "FIXTURE", "fixture error")])
 elif status == 2:
     print("fixture checker failure", file=sys.stderr)
 sys.exit(status)

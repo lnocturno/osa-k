@@ -5,12 +5,14 @@ import subprocess
 import sys
 import tempfile
 
+from osa_k.runtime.process import required_tool
+
 from .sources import read_sources
 
 
 def patch_check(checker, command, output, effective, paths, revision=None):
     with tempfile.TemporaryFile() as patch:
-        result = checker.process.run(command, cwd=checker.root, stdout=patch)
+        result = checker.process.run(command, stdout=patch)
         if result.returncode or not patch.tell():
             if result.returncode:
                 checker.failures.append(f"Git patch generation failed with exit {result.returncode}")
@@ -27,9 +29,10 @@ def patch_check(checker, command, output, effective, paths, revision=None):
 
 
 def commits(checker, base, output, effective):
+    # Resolve Git in the same directory as the base and source inventory.
+    git = [required_tool("git"), "-C", str(checker.root)]
     result = checker.process.run(
-        ["git", "log", "--pretty=format:%H", base + "..HEAD"],
-        cwd=checker.root,
+        [*git, "log", "--pretty=format:%H", base + "..HEAD"],
         stdout=subprocess.PIPE,
         check=True,
     )
@@ -40,7 +43,7 @@ def commits(checker, base, output, effective):
         print(f"Checkpatch: commit {commit}", file=sys.stderr, flush=True)
         files = checker.process.run(
             [
-                "git",
+                *git,
                 "diff-tree",
                 "--root",
                 "--no-commit-id",
@@ -52,7 +55,6 @@ def commits(checker, base, output, effective):
                 "--",
                 *paths,
             ],
-            cwd=checker.root,
             stdout=subprocess.PIPE,
         )
         if files.returncode:
@@ -66,7 +68,7 @@ def commits(checker, base, output, effective):
         sources = [name for name, present in changes.items() if present]
         status = patch_check(
             checker,
-            ["git", "format-patch", "-1", "--no-renames", "--stdout", commit, "--", *paths],
+            [*git, "format-patch", "-1", "--no-renames", "--stdout", commit, "--", *paths],
             output,
             effective,
             sources,
@@ -84,7 +86,7 @@ def scan(checker, output, effective):
     if not files:
         return 0
     paths = [f"./{name}" if name.startswith("-") else name for name in files]
-    return checker.check(["-f", *paths], stdout=output, effective=effective, cwd=checker.root)
+    return checker.check(paths, stdout=output, effective=effective, cwd=checker.root)
 
 
 def files(checker, arguments, output, effective):

@@ -10,6 +10,7 @@ import unittest
 
 from jsonschema import Draft202012Validator
 
+from tests.fixtures.checkpatch import diagnostic, stub
 from tests.fixtures.driver import DriverTest
 from tests.fixtures.managed import ManagedProject, reindex, validate_report
 from tests.fixtures.project import KIT
@@ -73,7 +74,6 @@ class SubmodulePolicy(DriverTest):
 class CheckpatchAudit(ManagedProject):
     def setUp(self):
         super().setUp()
-        self.env["CHECKPATCH_PATH"] = str(self.root)
         self.source = self.root / "src/unit.c"
         self.source.write_text(
             "/* checkpatch-suppress-file SPACING ; generated code */\n"
@@ -88,9 +88,10 @@ class CheckpatchAudit(ManagedProject):
         self.patch = "CHECK:PATCH_STYLE: update documentation\n#9: \nnew file mode 100644\n\n"
 
     def run_report(self, *args, copies=1, patch=False, status=0, native=1):
-        output = self.warning * copies + (self.patch if patch else "")
-        output += f"total: 0 errors, {copies} warnings, {int(patch)} checks, 7 lines checked\nsrc/unit.c has no obvious style problems and is ready for submission."
-        self.executable("checkpatch.pl", f"import sys\nprint({output!r})\nsys.exit({native})")
+        diagnostics = [diagnostic(self.warning)] * copies
+        if patch:
+            diagnostics.append(diagnostic(self.patch))
+        stub(self.root, f"emit({diagnostics!r})\nsys.exit({native})")
         before = set(self.logs.glob("reports/run-*/reports/checkpatch"))
         self.invoke("checkpatch", *args, status=status)
         directory, = set(self.logs.glob("reports/run-*/reports/checkpatch")) - before
