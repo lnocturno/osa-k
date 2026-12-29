@@ -90,7 +90,8 @@ osa-k project plan --analyzer cppcheck --profile core --format json
 ```
 
 The [plan](../schemas/project-plan.schema.json) uses the same policy and
-profile selection as a managed run. It lists each check's selection, family,
+profile selection as a managed run. Each check includes a short
+`description` for display alongside its name, selection, family,
 coverage units, operations and requested target map. `consumers` names
 the checks needing a fresh export. `export_scope` is null, one target or
 `all`. A supplied database removes the export requirement. Use a common
