@@ -79,6 +79,8 @@ class ProjectCommands(ManagedProject):
             return data["checks"]
 
         checks = plan(*selection, "--analyzer", "checkpatch")
+        self.assertEqual(checks["checkpatch"]["description"], "Coding style")
+        self.assertIn("Coccinelle", checks["coccicheck"]["description"])
         self.assertEqual(checks["checkpatch"]["max_jobs"], 1)
         self.assertIsNone(checks["coccicheck"]["max_jobs"])
         self.assertEqual(checks["coccicheck"]["selection"], {"mode": "full"})
