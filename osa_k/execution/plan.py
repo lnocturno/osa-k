@@ -76,7 +76,8 @@ class RunPlan:
             operations = check.operations(project)
             for name in operations:
                 project.ops.require(name)
-            rows[check.tool] = dict(family=spec.family, selection=check.selection.record(),
+            rows[check.tool] = dict(description=spec.description, family=spec.family,
+                                    selection=check.selection.record(),
                                     targets=inputs.targets, operations=operations,
                                     coverage_units=spec.coverage_units, max_jobs=spec.max_jobs)
         if self.errors:

@@ -57,6 +57,7 @@ class AnalyzerSpec:
     name: str
     execute: Callable[[AnalysisContext, Selection], AnalysisResult]
     family: str
+    description: str
     policy: Callable[[], PolicySpec]
     profiles: Callable[[Project, ResolvedPolicy, Selection], dict] | None = None
     checker: Checker | None = None

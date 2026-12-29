@@ -32,7 +32,8 @@ def policy_spec():
 
 
 SPEC = AnalyzerSpec(
-    "checkpatch", run, "source", binary="checkpatch-json.pl", locate=checkpatch_script,
+    "checkpatch", run, "source", description="Coding style",
+    binary="checkpatch-json.pl", locate=checkpatch_script,
     max_jobs=1, executables=("perl", "diff"), extra_probes=("perl", "git"),
     selectors=("full", "file", "stdin", "base", "commits"), coverage_units=("file", "patch"),
     policy=policy_spec, probe=probe,

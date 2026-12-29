@@ -19,7 +19,8 @@ def policy_spec():
 
 
 SPEC = AnalyzerSpec(
-    "csa", run, "compilation", binary="clang", override="CSA_CLANG", profiles=profiles, probe=probe,
+    "csa", run, "compilation", description="Clang Static Analyzer",
+    binary="clang", override="CSA_CLANG", profiles=profiles, probe=probe,
     selectors=("full", "scope"), includes="clang_includes",
     policy=policy_spec,
 )
