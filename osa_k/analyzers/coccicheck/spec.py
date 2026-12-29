@@ -48,7 +48,8 @@ def policy_spec():
 
 
 SPEC = AnalyzerSpec(
-    "coccicheck", run, "source", binary="spatch", override="spatch",
+    "coccicheck", run, "source", description="Coccinelle semantic patches",
+    binary="spatch", override="spatch",
     probe=probe, resources=("rules", "builtins", "cpp-for-iterators", "sort-for-versioned-rules"),
     extra_probes=("cpp", "python3"),
     selectors=("full", "file", "rule"), coverage_units=("rule",),

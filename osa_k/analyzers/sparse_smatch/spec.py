@@ -41,8 +41,10 @@ def smatch_policy():
                       defaults={"kernel_exceptions": [], "source_exceptions": []})
 
 
-SPARSE = AnalyzerSpec("sparse", run, "kbuild", checker=check, includes="checker_includes", selectors=("full", "file"),
+SPARSE = AnalyzerSpec("sparse", run, "kbuild", description="Kernel type and address space checks",
+                      checker=check, includes="checker_includes", selectors=("full", "file"),
                       probe=probe, resources=("KERNEL_BUILD",), policy=sparse_policy)
-SMATCH = AnalyzerSpec("smatch", run, "kbuild", checker=check, includes="checker_includes", selectors=("full", "file"),
+SMATCH = AnalyzerSpec("smatch", run, "kbuild", description="Kernel data flow analysis",
+                      checker=check, includes="checker_includes", selectors=("full", "file"),
                       probe=probe, resources=("KERNEL_BUILD", "smatch_data"),
                       policy=smatch_policy)

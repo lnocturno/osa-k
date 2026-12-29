@@ -68,7 +68,8 @@ def policy_spec():
 
 
 SPEC = AnalyzerSpec(
-    "cppcheck", run, "compilation", profiles=profiles, probe=probe,
+    "cppcheck", run, "compilation", description="C and C++ defect detection",
+    profiles=profiles, probe=probe,
     check_version=check_version, resources=("compilers",),
     selectors=("full", "file", "profile"),
     policy=policy_spec,

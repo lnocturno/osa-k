@@ -33,7 +33,8 @@ def policy_spec():
 
 
 SPEC = AnalyzerSpec(
-    "clang-tidy", run, "compilation", override="CLANG_TIDY", profiles=profiles, python=("yaml.CSafeLoader",), probe=probe,
+    "clang-tidy", run, "compilation", description="Clang lint checks",
+    override="CLANG_TIDY", profiles=profiles, python=("yaml.CSafeLoader",), probe=probe,
     selectors=("full", "scope"), includes="clang_includes",
     policy=policy_spec,
 )
